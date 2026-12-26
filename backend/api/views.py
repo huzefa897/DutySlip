@@ -35,7 +35,9 @@ from .serializers import (
     CompanyCarRateSerializer,
 )
 from .backup import get_backup_data, restore_backup
-from .services import compute_trip, compute_invoice_total
+from .billing.calculators import compute_trip, display_hours
+from .billing.rates import get_car_rates
+from .services import compute_invoice_total
 from decimal import Decimal
 
 
@@ -503,17 +505,6 @@ def update_invoice_payment_status(request, pk):
 # ── Excel helpers ─────────────────────────────────────────────
 
 
-def _calc_total_hrs(trip):
-    """Return total trip hours for regular trips; 0 for outstation."""
-    if not trip.start_time or not trip.end_time:
-        return Decimal("0")
-    s = datetime.datetime.combine(trip.date, trip.start_time)
-    e = datetime.datetime.combine(trip.date, trip.end_time)
-    if e < s:
-        e += datetime.timedelta(days=1)
-    return Decimal(str(round((e - s).total_seconds() / 3600, 2)))
-
-
 def _amount_to_words(amount):
     """Convert a numeric amount to Indian-English words (Rupees)."""
     ONES = [
@@ -641,7 +632,7 @@ def download_invoice_pdf(request, pk):
     )
     trips_with_totals = []
     for trip in trips:
-        trip.total_hrs = _calc_total_hrs(trip)
+        trip.total_hrs = display_hours(trip)
         trips_with_totals.append(trip)
 
     biz = BusinessSettings.objects.first()
@@ -670,7 +661,7 @@ def download_invoice_pdf(request, pk):
 # ── Invoice Excel helpers ──────────────────────────────────────
 
 
-def _build_invoice_sheet(ws, invoice, trips, biz, currency, invoice_ref, company_rates):
+def _build_invoice_sheet(ws, invoice, trips, biz, currency, invoice_ref):
     """Populate ws with the full invoice layout (header, table, totals, signature)."""
     LAST_COL = "M"
     N_COLS = 13
@@ -837,15 +828,10 @@ def _build_invoice_sheet(ws, invoice, trips, biz, currency, invoice_ref, company
 
     data_row = TABLE_ROW + 1
     for idx, trip in enumerate(trips):
-        cr = company_rates.get(trip.car_id)
         base_rate = trip.base_rate
         if base_rate is None:
-            base_rate = (
-                cr.base_rate
-                if (cr and cr.base_rate is not None)
-                else trip.car.base_rate
-            )
-        total_hrs = _calc_total_hrs(trip)
+            base_rate = get_car_rates(trip)[0]
+        total_hrs = display_hours(trip)
         row_fill = STRIPE_FILL if idx % 2 == 1 else None
 
         write_data_cell(data_row, 1, trip.date.strftime("%d/%m/%Y"), None, row_fill)
@@ -1170,14 +1156,11 @@ def download_invoice_excel(request, pk):
     biz = BusinessSettings.objects.first()
     currency = "₹" if biz and biz.currency == "INR" else "$"
     invoice_ref = _invoice_ref(invoice)
-    company_rates = {
-        cr.car_id: cr for cr in CompanyCarRate.objects.filter(company=invoice.company)
-    }
 
     wb = Workbook()
     ws = wb.active
     ws.title = "Invoice"
-    _build_invoice_sheet(ws, invoice, trips, biz, currency, invoice_ref, company_rates)
+    _build_invoice_sheet(ws, invoice, trips, biz, currency, invoice_ref)
 
     buf = BytesIO()
     wb.save(buf)
@@ -1216,7 +1199,7 @@ def bulk_download_invoice_pdf(request):
         )
         trips_with_totals = []
         for trip in trips:
-            trip.total_hrs = _calc_total_hrs(trip)
+            trip.total_hrs = display_hours(trip)
             trips_with_totals.append(trip)
 
         invoice_ref = _invoice_ref(invoice)
@@ -1325,14 +1308,8 @@ def bulk_export_excel(request):
             .order_by("date")
         )
         invoice_ref = _invoice_ref(invoice)
-        company_rates = {
-            cr.car_id: cr
-            for cr in CompanyCarRate.objects.filter(company=invoice.company)
-        }
         ws = wb.create_sheet(title=f"INV-{str(invoice.id).zfill(3)}")
-        _build_invoice_sheet(
-            ws, invoice, trips, biz, currency, invoice_ref, company_rates
-        )
+        _build_invoice_sheet(ws, invoice, trips, biz, currency, invoice_ref)
 
     if not wb.sheetnames:
         return Response({"error": "No valid invoices found."}, status=404)

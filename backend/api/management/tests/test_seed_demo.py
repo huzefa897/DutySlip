@@ -13,7 +13,7 @@ from api.models import (
     Invoice,
     Party,
 )
-from api.services import compute_trip
+from api.billing.calculators import compute_trip
 
 
 class SeedDemoTests(TestCase):

@@ -2,7 +2,7 @@
 
 from api.common.testing import Base
 from api.models import CompanyCarRate, DutySlip
-from api.services import get_car_rates
+from api.billing.rates import get_car_rates
 
 
 class EffectiveRateTests(Base):

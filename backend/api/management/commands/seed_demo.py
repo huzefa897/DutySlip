@@ -14,7 +14,8 @@ from api.models import (
     Invoice,
     Party,
 )
-from api.services import compute_invoice_total, compute_trip
+from api.billing.calculators import compute_trip
+from api.services import compute_invoice_total
 
 # Everything here is made up.
 BUSINESS = {

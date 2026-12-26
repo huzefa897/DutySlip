@@ -27,7 +27,7 @@ arranged, and how to add a new one.
 |---|---|
 | 1. Assessment and baseline commit | Done |
 | 2. Contract tests and repository hygiene | Done |
-| 3. Billing package | Not started |
+| 3. Billing package | Done |
 | 4. Backups package | Not started |
 | 5. Views, serializers, services by package | Not started |
 | 6. Models by package | Not started |
@@ -58,10 +58,9 @@ Structure:
 - `api/views.py` is 1495 lines: HTTP handling, two Excel layouts, PDF
   rendering, amount-in-words and GitHub calls together.
 - Backend tests were in one file; since Phase 2 they sit in `api/<package>/tests/`.
-- Rates: `services.get_car_rates` is the resolver, but
-  `views._build_invoice_sheet` repeats the base-rate fallback.
-- Hours are worked out twice: `services.compute_regular_trip` (unrounded) and
-  `views._calc_total_hrs` (2 decimals). Keep both outputs as they are.
+- Rates: `billing/rates.py` resolves them; the invoice Excel now uses it too.
+- Hours are worked out twice, both in `billing/calculators.py`:
+  `compute_regular_trip` (unrounded) and `display_hours` (2 decimals). Keep both.
 - `company_parties` and `company_invoice_parties` are identical; both URLs stay.
 - Frontend: `src/api/index.js` is only the 7-line client. Endpoint calls are
   written inside pages and components.
@@ -235,6 +234,15 @@ of this file.
   `api.services`. When that code moves, change only those paths, never the
   expected values.
 - Two tests named `test_current_behaviour_...` record listed defects.
+
+## Notes from Phase 3
+
+- `billing/rates.py` and `billing/calculators.py` hold the rate and charge
+  logic. `services.py` keeps only `compute_invoice_total` until Phase 5.
+- `_calc_total_hrs` became `billing.calculators.display_hours`.
+- The invoice Excel now queries the company rate once per slip that has no
+  stored base rate, not once per invoice.
+- 63 backend tests pass.
 
 ## Authentication branch (separate integration task)
 

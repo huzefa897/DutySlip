@@ -71,6 +71,12 @@ class HistoricalPricingTests(Base):
         self.change_every_rate()
         self.assertEqual(self.excel_row()[0]["Basic Rate"], 400)
 
+    def test_current_behaviour_excel_falls_back_to_the_standard_base_rate(self):
+        self.company_rate.delete()
+        Invoice.objects.filter(pk=self.invoice.pk).update(invoice_type="outstation")
+        self.make_trip(trip_type="outstation", invoice=self.invoice.id)
+        self.assertEqual(self.excel_row()[0]["Basic Rate"], 100)
+
     def test_current_behaviour_a_zero_outstation_rate_is_priced_again(self):
         Car.objects.filter(pk=self.car.pk).update(outstation_rate=0)
         duty_slip = self.make_trip(trip_type="outstation")
