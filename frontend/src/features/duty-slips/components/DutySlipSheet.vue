@@ -3,22 +3,13 @@
     class="slip-sheet"
   >
     <header class="slip-sheet__head">
-      <div class="slip-sheet__contact">
+      <div>
         <img
           v-if="business.logo"
           :src="business.logo"
           class="slip-sheet__logo"
           alt=""
         >
-        <p class="slip-sheet__address">
-          {{ business.address }}
-        </p>
-        <p v-if="business.phone">
-          {{ business.phone }}
-        </p>
-        <p v-if="business.email">
-          @ : {{ business.email }}
-        </p>
       </div>
 
       <div class="slip-sheet__title">
@@ -29,6 +20,12 @@
             class="slip-sheet__word"
           >{{ word }}</span>
         </h2>
+        <p class="slip-sheet__address">
+          {{ business.address }}
+        </p>
+        <p class="slip-sheet__contact">
+          {{ contact }}
+        </p>
         <p class="slip-sheet__heading">
           Duty Slip
         </p>
@@ -43,18 +40,24 @@
     </header>
 
     <div
-      v-for="(line, index) in lines"
-      :key="index"
-      class="slip-line"
+      v-for="(group, groupIndex) in groups"
+      :key="groupIndex"
+      class="slip-group"
     >
-      <p
-        v-for="field in line"
-        :key="field.label"
-        class="slip-field"
+      <div
+        v-for="(line, index) in group"
+        :key="index"
+        class="slip-line"
       >
-        <span class="slip-field__label">{{ field.label }}</span>
-        <span class="slip-field__value">{{ field.value }}</span>
-      </p>
+        <p
+          v-for="field in line"
+          :key="field.label"
+          class="slip-field"
+        >
+          <span class="slip-field__label">{{ field.label }}</span>
+          <span class="slip-field__value">{{ field.value }}</span>
+        </p>
+      </div>
     </div>
 
     <footer class="slip-sheet__foot">
@@ -93,6 +96,7 @@ const props = defineProps({
 const symbol = computed(() => documentSymbol(props.business))
 
 const businessWords = computed(() => (props.business.name || '').split(/\s+/).filter(Boolean))
+const contact = computed(() => [props.business.phone, props.business.email].filter(Boolean).join(' · '))
 const date = computed(() => props.dutySlip.date.split('-').reverse().join('/'))
 
 const time = value => value?.slice(0, 5) || ''
@@ -100,19 +104,23 @@ const amount = value => (Number(value) ? `${symbol.value}${value}` : '')
 const number = value => (Number(value) ? String(Number(value)) : '')
 
 // Follows the printed pad. A blank value is a line to fill in by hand.
-const lines = computed(() => {
+// Grouped by what the fields are about: vehicle, guest, journey, charges.
+const groups = computed(() => {
   const t = props.dutySlip
-  return [
+  return [[
     [{ label: 'Car', value: t.car_name }, { label: 'Car No' }, { label: "Driver's Name" }],
+  ], [
     [{ label: 'Name of the Guest', value: t.guest_name }, { label: 'Company', value: t.company_name }],
     [{ label: 'Address' }],
     [{ label: 'Hotel' }, { label: 'Room No' }, { label: 'Tel. No' }],
+  ], [
     [{ label: 'Starting Time', value: time(t.start_time) }, { label: 'Closing Time', value: time(t.end_time) }, { label: 'Waiting' }],
     [{ label: 'Starting K.M', value: String(Number(t.start_kms)) }, { label: 'Closing K.M', value: String(Number(t.end_kms)) }, { label: 'Extra Kms', value: number(t.extra_kms) }],
     [{ label: 'Total K.M', value: String(Number(t.total_kms)) }, { label: 'Extra Hrs', value: number(t.extra_hrs) }, { label: 'Driver Bhatta', value: amount(t.driver_bhatta) }],
+  ], [
     [{ label: 'Parking', value: amount(t.parking) }, { label: 'Amount', value: amount(t.amount) }],
     [{ label: 'Notes', value: t.notes }],
-  ]
+  ]]
 })
 
 const furtherLines = [['Further Requirement Date'], ['Time', 'Place'], ['Car Booked by']]
@@ -139,15 +147,15 @@ const furtherLines = [['Further Requirement Date'], ['Time', 'Place'], ['Car Boo
   gap: 1rem;
 }
 
+.slip-sheet__address,
 .slip-sheet__contact {
   font-size: 0.7rem;
   line-height: 1.35;
 }
 
 .slip-sheet__logo {
-  max-height: 2.75rem;
-  max-width: 6rem;
-  margin-bottom: 0.25rem;
+  max-height: 6rem;
+  max-width: 100%;
 }
 
 .slip-sheet__address {
@@ -200,6 +208,11 @@ const furtherLines = [['Further Requirement Date'], ['Time', 'Place'], ['Car Boo
   font-weight: 700;
 }
 
+/* Space alone sets the groups apart, as on a paper form */
+.slip-group {
+  margin-top: 0.75rem;
+}
+
 .slip-line {
   display: flex;
   gap: 0 0.75rem;
@@ -209,8 +222,8 @@ const furtherLines = [['Further Requirement Date'], ['Time', 'Place'], ['Car Boo
   display: flex;
   flex: 1 1 0;
   min-width: 0;
-  align-items: flex-end;
-  gap: 0.3rem;
+  align-items: baseline;
+  gap: 0.15rem;
   margin-top: 0.4rem;
   font-size: 0.75rem;
 }
@@ -226,9 +239,15 @@ const furtherLines = [['Further Requirement Date'], ['Time', 'Place'], ['Car Boo
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  border-bottom: 1px dotted currentColor;
-  color: #111;
-  font-weight: 600;
+  border-bottom: 1px dotted #1d5c99;
+  color: #2b2b2b;
+  font-weight: 500;
+  padding-left: 0.75rem;
+}
+
+/* An empty line keeps its place on the baseline */
+.slip-field__value:empty::before {
+  content: "\00a0";
 }
 
 .slip-sheet__foot {
@@ -297,6 +316,15 @@ const furtherLines = [['Further Requirement Date'], ['Time', 'Place'], ['Car Boo
     aspect-ratio: auto;
     overflow: hidden;
     break-inside: avoid;
+  }
+
+  /* The blocks must still fit the fixed height */
+  .slip-group {
+    margin-top: 0.6rem;
+  }
+
+  .slip-group .slip-field {
+    margin-top: 0.3rem;
   }
 }
 </style>

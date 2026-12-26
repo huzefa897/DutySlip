@@ -11,8 +11,8 @@ def _number(value):
     return f"{Decimal(value).normalize():f}" if value else ""
 
 
-def _lines(slip, symbol):
-    """The same fields as the on-screen slip (DutySlipSheet.vue)."""
+def _groups(slip, symbol):
+    """The same fields and groups as the on-screen slip (DutySlipSheet.vue)."""
 
     def time(value):
         return value.strftime("%H:%M") if value else ""
@@ -20,11 +20,15 @@ def _lines(slip, symbol):
     def amount(value):
         return f"{symbol}{value}" if value else ""
 
-    return [
+    vehicle = [
         [("Car", slip.car_name), ("Car No", ""), ("Driver's Name", "")],
+    ]
+    guest = [
         [("Name of the Guest", slip.guest_name), ("Company", slip.company_name)],
         [("Address", "")],
         [("Hotel", ""), ("Room No", ""), ("Tel. No", "")],
+    ]
+    journey = [
         [
             ("Starting Time", time(slip.start_time)),
             ("Closing Time", time(slip.end_time)),
@@ -40,9 +44,12 @@ def _lines(slip, symbol):
             ("Extra Hrs", _number(slip.extra_hrs)),
             ("Driver Bhatta", amount(slip.driver_bhatta)),
         ],
+    ]
+    charges = [
         [("Parking", amount(slip.parking)), ("Amount", amount(slip.amount))],
         [("Notes", slip.notes or "")],
     ]
+    return [vehicle, guest, journey, charges]
 
 
 def duty_slips_document(duty_slips, business_of, base_url):
@@ -55,7 +62,7 @@ def duty_slips_document(duty_slips, business_of, base_url):
                 "record": duty_slip,
                 "business": business,
                 "words": (business.name if business else "").split(),
-                "lines": _lines(duty_slip, currency_symbol(business)),
+                "groups": _groups(duty_slip, currency_symbol(business)),
             }
         )
     pages = [slips[i : i + 2] for i in range(0, len(slips), 2)]

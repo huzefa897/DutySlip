@@ -49,6 +49,8 @@ class ZipTests(Base):
         # Two slips to an A4 page, with what they were created with
         self.assertEqual(slips_html.count('class="pair"'), 2)
         self.assertEqual(slips_html.count('class="slip"'), 3)
+        # Vehicle, guest, journey and charges are set apart on each slip
+        self.assertEqual(slips_html.count('class="group"'), 12)
         for text in (
             "<span>Old</span>",
             "₹140.00",
