@@ -103,6 +103,35 @@ docker compose down
 
 ---
 
+## Local Development
+
+You need Node 22 or newer, pnpm, Python 3.14, Pipenv and a running PostgreSQL.
+
+```bash
+npm install -g pnpm@10
+pnpm install
+cd backend && pipenv sync
+```
+
+Run the frontend from anywhere in the repo:
+
+```bash
+pnpm nx run web:serve
+```
+
+Run the backend from `backend/`:
+
+```bash
+pipenv run start          # API on http://localhost:8000
+pipenv run migrate        # apply migrations
+pipenv run migrate-fake   # mark migrations as applied without running them
+pipenv run test
+```
+
+Lint with `pnpm nx run web:lint` or `pnpm nx run desktop:lint`.
+
+---
+
 ## First-Time Setup (Both Options)
 
 After starting the app for the first time:

@@ -1,0 +1,8 @@
+{
+  "name": "dutyslip-workspace",
+  "private": true,
+  "packageManager": "pnpm@10.34.10",
+  "devDependencies": {
+    "nx": "24.2.1"
+  }
+}

@@ -36,12 +36,13 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.14"
 
       - name: Install backend dependencies
         working-directory: backend
         run: |
-          pip install -r requirements.txt
+          pip install pipenv
+          pipenv install --system --deploy
           pip install pre-commit pytest
 
       - name: Run backend pre-commit hooks

@@ -28,6 +28,10 @@ electron/node_modules/
 electron/dist/
 electron/out/
 
+# ── Nx ────────────────────────────────────────────────────────
+node_modules/
+.nx/
+
 # ── Build artifacts ───────────────────────────────────────────
 dist/
 dist-electron/

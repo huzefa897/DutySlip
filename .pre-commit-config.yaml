@@ -13,14 +13,14 @@ repos:
     hooks:
       - id: frontend-lint
         name: frontend-lint
-        entry: bash -c 'cd frontend && npm run lint'
+        entry: pnpm nx run web:lint
         language: system
         pass_filenames: false
         files: ^frontend/
 
       - id: electron-lint
         name: electron-lint
-        entry: bash -c 'cd electron && npm run lint'
+        entry: pnpm nx run desktop:lint
         language: system
         pass_filenames: false
         files: ^electron/

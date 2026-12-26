@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "76395624f91dfa7685562e1527acc65e89e8a25cd3aff5f3d7649680ce0098c6"
+            "sha256": "78c760279b25eaf6f9584054b8b43f897d2d9333ce0ac337c93e75c40b30ddd6"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -403,6 +403,14 @@
             "markers": "python_version >= '3.10'",
             "version": "==3.17.1"
         },
+        "et-xmlfile": {
+            "hashes": [
+                "sha256:7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa",
+                "sha256:dab3f4764309081ce75662649be815c4c9081e88f0837825f90fd28317d4da54"
+            ],
+            "markers": "python_version >= '3.8'",
+            "version": "==2.0.0"
+        },
         "fonttools": {
             "extras": [
                 "woff"
@@ -480,6 +488,15 @@
             "index": "pypi",
             "markers": "python_version >= '3.8'",
             "version": "==3.11"
+        },
+        "openpyxl": {
+            "hashes": [
+                "sha256:5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2",
+                "sha256:cf0e3cf56142039133628b5acffe8ef0c12bc902d2aadd3e0fe5878dc08d1050"
+            ],
+            "index": "pypi",
+            "markers": "python_version >= '3.8'",
+            "version": "==3.1.5"
         },
         "packaging": {
             "hashes": [
