@@ -30,7 +30,7 @@ arranged, and how to add a new one.
 | 3. Billing package | Done |
 | 4. Backups package | Done |
 | 5. Views, serializers, services by package | Done |
-| 6. Models by package | Not started |
+| 6. Models by package | Done |
 | 7. Frontend by feature | Not started |
 | 8. Verification | Not started |
 | 9. Documentation, then clear this file | Not started |
@@ -263,6 +263,13 @@ of this file.
   create/update, and logo upload, before the move.
 - A real PDF render is not covered by tests (the renderer is mocked). Check it
   in Phase 8.
+
+## Notes from Phase 6
+
+- Each package has `models.py`; `api/models.py` only imports them. Relations to
+  another package are by name (`"api.Company"`).
+- `makemigrations --check` shows no changes; app label and table names are
+  asserted in `management/tests/test_layout.py`. 77 backend tests pass.
 
 ## Authentication branch (separate integration task)
 

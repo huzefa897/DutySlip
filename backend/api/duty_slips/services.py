@@ -3,10 +3,10 @@
 from decimal import Decimal
 
 from api.billing.calculators import compute_trip
-from api.models import DutySlip, Invoice
+from api.models import DutySlip
 
 
-def compute_invoice_total(invoice: Invoice) -> Invoice:
+def compute_invoice_total(invoice):
     trips = DutySlip.objects.filter(invoice=invoice)
     grand_total = sum((t.row_total for t in trips), Decimal("0"))
     invoice.grand_total = grand_total
