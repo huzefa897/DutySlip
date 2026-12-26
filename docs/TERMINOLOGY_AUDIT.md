@@ -1,7 +1,7 @@
 # Terminology audit and rename plan
 
-Audited on the working tree of `fix/data-and-billing-bugs`. The package
-restructure (`Package-layout.md`) is in progress, so file paths will move.
+Audited on the working tree of `fix/data-and-billing-bugs`. Code has since
+moved into packages; see `ARCHITECTURE.md` for current paths.
 Nothing has been renamed.
 
 ## What differs from the proposal
