@@ -1,13 +1,17 @@
 """Build and restore JSON backups of the business data."""
 
+import base64
 import datetime
+import io
 import json
+import re
 from importlib import import_module
 
 from django.apps import apps
 from django.core.management.color import no_style
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import connection, transaction
+from PIL import Image
 
 from .models import (
     BusinessSettings,
@@ -20,6 +24,27 @@ from .models import (
 )
 
 GITHUB_FIELDS = ("github_token", "github_username", "github_repo")
+RASTER_DATA_URL = re.compile(
+    r"data:image/(?:png|jpeg|gif|webp);base64,([A-Za-z0-9+/]+={0,2})"
+)
+
+
+def is_safe_logo(value):
+    """True only for an embedded raster image.
+
+    The PDF renderer fetches whatever the logo points at, and an SVG can point
+    elsewhere. The content is checked too, because the renderer treats anything
+    that is not a readable raster image as a possible SVG.
+    """
+    match = isinstance(value, str) and RASTER_DATA_URL.fullmatch(value)
+    if not match:
+        return False
+    try:
+        data = base64.b64decode(match[1], validate=True)
+        with Image.open(io.BytesIO(data), formats=["PNG", "JPEG", "GIF", "WEBP"]):
+            return True
+    except Exception:
+        return False
 
 
 def get_backup_data():
@@ -105,6 +130,8 @@ def restore_backup(backup):
     ]
     for row in settings_rows:
         merged = dict(row)
+        if not is_safe_logo(merged.get("logo")):
+            merged["logo"] = None  # falls back to the current logo below
         for field, value in kept.items():
             if not merged.get(field):
                 merged[field] = value

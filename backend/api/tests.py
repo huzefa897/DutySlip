@@ -1,8 +1,10 @@
+import base64
 from datetime import datetime, timezone
 from importlib import import_module
 from unittest import mock
 
 from django.apps import apps
+from django.test import SimpleTestCase
 from rest_framework.test import APITestCase
 
 from .models import (
@@ -14,6 +16,7 @@ from .models import (
     Invoice,
     Party,
 )
+from .views import InvoiceURLFetcher
 
 
 class Base(APITestCase):
@@ -146,6 +149,37 @@ class InvoiceTests(Base):
         self.assertIn("786/110/2024", res["Content-Disposition"])
 
 
+PNG_LOGO = (
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAA"
+    "DUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+)
+
+
+class InvoicePdfFetcherTests(SimpleTestCase):
+    def test_only_embedded_data_and_google_fonts_are_fetched(self):
+        fetcher = InvoiceURLFetcher()
+        with mock.patch("weasyprint.urls.URLFetcher.fetch") as fetch:
+            for url in (
+                PNG_LOGO,
+                "https://fonts.googleapis.com/css2?family=Montserrat",
+                "https://fonts.gstatic.com/s/font.woff2",
+            ):
+                fetcher.fetch(url)
+            self.assertEqual(fetch.call_count, 3)
+
+            for url in (
+                "file:///etc/hosts",
+                "ftp://internal.example/x",
+                "http://internal.example/x",
+                "http://fonts.googleapis.com/css",
+                "https://fonts.googleapis.com.evil.example/css",
+                "https://fonts.googleapis.com@evil.example/css",
+            ):
+                with self.assertRaises(ValueError, msg=url):
+                    fetcher.fetch(url)
+            self.assertEqual(fetch.call_count, 3)
+
+
 class BackupTests(Base):
     def setUp(self):
         super().setUp()
@@ -155,7 +189,7 @@ class BackupTests(Base):
             address="x",
             phone="1",
             email="a@b.co",
-            logo="data:image/png;base64,AAAA",
+            logo=PNG_LOGO,
             github_token="secret-token",
             github_username="me",
             github_repo="backups",
@@ -183,10 +217,33 @@ class BackupTests(Base):
         self.assertEqual(Invoice.objects.get().created_at.year, 2024)
         biz = BusinessSettings.objects.get()
         self.assertEqual(biz.github_token, "secret-token")
-        self.assertEqual(biz.logo, "data:image/png;base64,AAAA")
+        self.assertEqual(biz.logo, PNG_LOGO)
         # New records must not collide with restored IDs
         Company.objects.create(name="C", abn="3")
         self.make_trip()
+
+    def test_restore_brings_back_the_logo(self):
+        data = self.backup()
+        BusinessSettings.objects.update(logo=None)
+        self.assertEqual(self.restore(data).status_code, 200)
+        self.assertEqual(BusinessSettings.objects.get().logo, PNG_LOGO)
+
+    def test_restore_ignores_a_logo_that_is_not_an_embedded_image(self):
+        svg = base64.b64encode(
+            b'<svg xmlns="http://www.w3.org/2000/svg">'
+            b'<image href="http://internal.example/x"/></svg>'
+        ).decode()
+        data = self.backup()
+        for logo in (
+            "http://internal.example/x.png",
+            "file:///etc/hosts",
+            f"data:image/svg+xml;base64,{svg}",
+            f"data:image/png;base64,{svg}",  # SVG labelled as PNG
+            123,
+        ):
+            data["business_settings"][0]["logo"] = logo
+            self.assertEqual(self.restore(data).status_code, 200)
+            self.assertEqual(BusinessSettings.objects.get().logo, PNG_LOGO, logo)
 
     def test_old_backup_without_parties(self):
         data = self.backup()
