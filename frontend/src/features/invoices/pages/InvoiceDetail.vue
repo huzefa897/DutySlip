@@ -4,60 +4,35 @@
     class="page"
   >
     <div class="page">
-      <div class="page-header no-print">
-        <div class="page-header__content">
-          <div class="slip-meta-row">
-            <select
-              :value="invoice.status"
-              class="field-control !w-auto px-3 py-2 text-xs"
-              aria-label="Invoice status"
-              @change="updateStatus($event.target.value)"
-            >
-              <option value="draft">
-                Draft
-              </option>
-              <option value="finalised">
-                Finalised
-              </option>
-            </select>
-            <select
-              :value="invoice.payment_status"
-              class="field-control !w-auto px-3 py-2 text-xs"
-              aria-label="Payment status"
-              @change="updatePaymentStatus($event.target.value)"
-            >
-              <option value="unpaid">
-                Unpaid
-              </option>
-              <option value="paid">
-                Paid
-              </option>
-            </select>
-          </div>
-        </div>
-      </div>
-
       <ActionBar docked>
-        <!-- Delete sits apart from the other buttons so it isn't clicked by mistake -->
+        <!-- Delete and Edit sit apart, on the left -->
         <button
-          class="btn-danger mr-auto"
+          type="button"
+          class="btn-danger btn-danger--filled"
           @click="deleteInvoice"
         >
           Delete
         </button>
         <router-link
           :to="`/invoices/${route.params.id}/edit`"
-          class="btn-secondary"
+          class="btn-secondary mr-auto"
         >
           Edit
         </router-link>
-        <button
-          v-if="invoice.payment_status !== 'paid'"
-          class="btn-primary"
-          @click="updatePaymentStatus('paid')"
-        >
-          Mark Paid
-        </button>
+
+        <ExportMenu
+          :busy="downloadingPdf || downloadingExcel"
+          :has-duty-slips="Boolean(invoice.duty_slips?.length)"
+          @zip="downloadInvoiceZip"
+          @pdf="downloadInvoicePdf"
+          @slips="printDutySlips"
+          @excel="downloadInvoiceExcel"
+          @print="printInvoice"
+        />
+        <span
+          class="action-bar__divider"
+          aria-hidden="true"
+        />
         <button
           type="button"
           class="btn-secondary"
@@ -65,25 +40,39 @@
         >
           + Add Duty Slip
         </button>
-        <ExportMenu
-          :busy="downloadingPdf || downloadingExcel"
-          @print="printInvoice"
-          @pdf="downloadInvoicePdf"
-          @excel="downloadInvoiceExcel"
+        <span
+          class="action-bar__divider"
+          aria-hidden="true"
         />
+        <button
+          type="button"
+          class="btn-secondary"
+          :disabled="saving"
+          @click="changeStatus"
+        >
+          {{ invoice.status === 'finalised' ? 'Reopen' : 'Finalise' }}
+        </button>
+        <button
+          type="button"
+          class="btn-primary"
+          :disabled="saving"
+          @click="changePayment"
+        >
+          {{ invoice.payment_status === 'paid' ? 'Mark as Unpaid' : 'Mark as Paid' }}
+        </button>
       </ActionBar>
 
       <InvoiceSheet
         :invoice="invoice"
-        :business="bizSettings || {}"
-        :format-total-hrs="formatTotalHrs"
+        :business="invoice.business_details || bizSettings || {}"
+        :format-total-hrs="totalHours"
       />
 
       <InvoiceItemsList
         v-if="invoice.duty_slips?.length"
         class="no-print"
         :duty-slips="invoice.duty_slips"
-        :business="bizSettings || {}"
+        :business="invoice.business_details || bizSettings || {}"
       />
 
       <section
@@ -166,6 +155,7 @@
 </template>
 
 <script setup>
+import { totalHours } from '../../duty-slips/totalHours'
 import ActionBar from '../../../shared/components/ActionBar.vue'
 import ExportMenu from '../components/ExportMenu.vue'
 import SkeletonList from '../../../shared/components/SkeletonList.vue'
@@ -182,7 +172,6 @@ import InvoiceSheet from '../components/InvoiceSheet.vue'
 import { useSlipPrintPage } from '../../duty-slips/composables/useSlipPrintPage'
 import { notify } from '../../../shared/stores/notification'
 import { currencySymbol } from '../../../shared/stores/currency'
-import { formatSlipId } from '../../../shared/utils/formatId'
 import { useRouter } from 'vue-router'
 import { useConfirm } from '../../../shared/composables/useConfirm'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog.vue'
@@ -190,13 +179,15 @@ import ConfirmDialog from '../../../shared/components/ConfirmDialog.vue'
 useSlipPrintPage()
 const router = useRouter()
 
+const fileName = number => number.replaceAll('/', '-')
+
 const { visible: confirmVisible, title: confirmTitle, message: confirmMessage,
   confirmLabel, destructive, ask, onConfirm, onCancel } = useConfirm()
 
 async function deleteInvoice() {
   const ok = await ask({
     title: `Delete "${invoice.value.guest_name}"`,
-    message: `This will permanently delete invoice ${formatSlipId(invoice.value.id, invoice.value.created_at)} and unassign all its duty slips. This cannot be undone.`,
+    message: `Delete invoice ${invoice.value.number}? Its duty slips become unassigned.`,
     confirmLabel: 'Delete',
   })
   if (!ok) return
@@ -205,8 +196,8 @@ async function deleteInvoice() {
     await deleteInvoiceRequest(route.params.id)
     notify('Invoice deleted.')
     router.push('/invoices')
-  } catch {
-    notify('Failed to delete invoice.', 'error')
+  } catch (error) {
+    notify(error.response?.data?.error || 'Failed to delete invoice.', 'error')
   }
 }
 const route = useRoute()
@@ -225,75 +216,78 @@ const showModal = ref(false)
 const bizSettings = ref(null)
 const downloadingPdf = ref(false)
 const downloadingExcel = ref(false)
-
-function formatTotalHrs(dutySlip) {
-  if (!dutySlip.start_time || !dutySlip.end_time) return '—'
-
-  const [startHours, startMinutes = '0', startSeconds = '0'] = String(dutySlip.start_time).split(':')
-  const [endHours, endMinutes = '0', endSeconds = '0'] = String(dutySlip.end_time).split(':')
-  const start = new Date(0, 0, 0, Number(startHours), Number(startMinutes), Number(startSeconds))
-  const end = new Date(0, 0, 0, Number(endHours), Number(endMinutes), Number(endSeconds))
-  if (end < start) end.setDate(end.getDate() + 1)
-  const totalHours = (end - start) / 36e5
-  return Number.isInteger(totalHours) ? String(totalHours) : totalHours.toFixed(2)
-}
+const saving = ref(false)
 
 function printInvoice() {
   window.print()
 }
 
-async function downloadInvoicePdf() {
-  downloadingPdf.value = true
+function printDutySlips() {
+  const ids = invoice.value.duty_slips.map(slip => slip.id).join(',')
+  router.push({ path: '/duty-slips/print', query: { ids } })
+}
+
+// Fetches one of the invoice's files and hands it to the browser to save
+async function download(kind, extension, label, busy) {
+  busy.value = true
   try {
-    const response = await fetch(invoiceFileUrl(invoice.value.id, 'pdf'))
-    if (!response.ok) throw new Error('Failed to download PDF')
-    const blob = await response.blob()
-    const blobUrl = window.URL.createObjectURL(blob)
+    const response = await fetch(invoiceFileUrl(invoice.value.id, kind))
+    if (!response.ok) throw new Error(label)
+    const blobUrl = window.URL.createObjectURL(await response.blob())
     const link = document.createElement('a')
     link.href = blobUrl
-    link.download = `invoice-${formatSlipId(invoice.value.id, invoice.value.created_at)}.pdf`
+    link.download = `invoice-${fileName(invoice.value.number)}.${extension}`
     document.body.appendChild(link)
     link.click()
     link.remove()
     window.URL.revokeObjectURL(blobUrl)
   } catch {
-    notify('Failed to download PDF.', 'error')
+    notify(`Failed to ${label}.`, 'error')
   } finally {
-    downloadingPdf.value = false
+    busy.value = false
   }
 }
-async function downloadInvoiceExcel() {
-  downloadingExcel.value = true
+
+const downloadInvoicePdf = () => download('pdf', 'pdf', 'download PDF', downloadingPdf)
+const downloadInvoiceExcel = () => download('excel', 'xlsx', 'export Excel', downloadingExcel)
+const downloadInvoiceZip = () => download('zip', 'zip', 'download ZIP', downloadingPdf)
+
+// Every status change is confirmed first, and reports why if the server refuses
+async function saveChange({ title, message, confirmLabel: label }, save) {
+  const ok = await ask({ title, message, confirmLabel: label, destructive: false })
+  if (!ok) return
+
+  saving.value = true
   try {
-    const response = await fetch(invoiceFileUrl(invoice.value.id, 'excel'))
-    if (!response.ok) throw new Error('Failed to export Excel')
-    const blob = await response.blob()
-    const blobUrl = window.URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = blobUrl
-    link.download = `invoice-${formatSlipId(invoice.value.id, invoice.value.created_at)}.xlsx`
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    window.URL.revokeObjectURL(blobUrl)
-  } catch {
-    notify('Failed to export Excel.', 'error')
+    await save()
+    await fetchInvoice()
+    notify(`${title}: done.`)
+  } catch (error) {
+    notify(error.response?.data?.error || `${title} failed.`, 'error')
   } finally {
-    downloadingExcel.value = false
+    saving.value = false
   }
 }
-async function updateStatus(newStatus) {
-  await setInvoiceStatus(route.params.id, { status: newStatus })
-  await fetchInvoice()
-  notify(`Status updated to ${newStatus}.`)
+
+function changeStatus() {
+  const reopen = invoice.value.status === 'finalised'
+  return saveChange(
+    reopen
+      ? { title: 'Reopen invoice', message: 'It goes back to draft, so duty slips can be changed again.', confirmLabel: 'Reopen' }
+      : { title: 'Finalise invoice', message: 'Duty slips can no longer be added to or moved off it.', confirmLabel: 'Finalise' },
+    () => setInvoiceStatus(route.params.id, { status: reopen ? 'draft' : 'finalised' }),
+  )
 }
-async function updatePaymentStatus(newStatus) {
-  await setPaymentStatus(route.params.id, {
-    payment_status: newStatus,
-  })
-  await fetchInvoice()
-  notify(`Payment status updated to ${newStatus}.`)
+
+function changePayment() {
+  const unpaid = invoice.value.payment_status === 'paid'
+  const label = unpaid ? 'Mark as Unpaid' : 'Mark as Paid'
+  return saveChange(
+    { title: label, message: `${label} for invoice ${invoice.value.number}?`, confirmLabel: label },
+    () => setPaymentStatus(route.params.id, { payment_status: unpaid ? 'unpaid' : 'paid' }),
+  )
 }
+
 async function fetchInvoice() {
   const res = await getInvoice(route.params.id)
   invoice.value = res.data

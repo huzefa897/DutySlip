@@ -83,18 +83,20 @@
 
 <script setup>
 import { computed } from 'vue'
-import { currencySymbol } from '../../../shared/stores/currency'
+import { documentSymbol } from '../../../shared/stores/currency'
 
 const props = defineProps({
   dutySlip: { type: Object, required: true },
   business: { type: Object, required: true },
 })
 
+const symbol = computed(() => documentSymbol(props.business))
+
 const businessWords = computed(() => (props.business.name || '').split(/\s+/).filter(Boolean))
 const date = computed(() => props.dutySlip.date.split('-').reverse().join('/'))
 
 const time = value => value?.slice(0, 5) || ''
-const amount = value => (Number(value) ? `${currencySymbol.value}${value}` : '')
+const amount = value => (Number(value) ? `${symbol.value}${value}` : '')
 const number = value => (Number(value) ? String(Number(value)) : '')
 
 // Follows the printed pad. A blank value is a line to fill in by hand.
@@ -247,6 +249,40 @@ const furtherLines = [['Further Requirement Date'], ['Time', 'Place'], ['Car Boo
   border-top: 1px solid currentColor;
   text-align: center;
   font-size: 0.75rem;
+}
+
+@media screen and (max-width: 767px) {
+  .slip-sheet {
+    aspect-ratio: auto;
+    padding: 1rem;
+  }
+
+  .slip-sheet__head {
+    grid-template-columns: 1fr;
+  }
+
+  .slip-sheet__meta {
+    justify-self: start;
+  }
+
+  .slip-line {
+    flex-wrap: wrap;
+  }
+
+  .slip-field {
+    flex-basis: 10rem;
+  }
+
+  .slip-field__value {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .slip-sheet__foot {
+    flex-direction: column;
+    align-items: stretch;
+    margin-top: 1rem;
+  }
 }
 
 @media print {

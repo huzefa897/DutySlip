@@ -279,7 +279,7 @@ import { useConfirm } from '../../../shared/composables/useConfirm'
 import RowActionMenu from '../../../shared/components/RowActionMenu.vue'
 
 const { visible: confirmVisible, title: confirmTitle, message: confirmMessage,
-        confirmLabel, destructive, ask, onConfirm, onCancel } = useConfirm()
+        confirmLabel, destructive, ask, askToSave, onConfirm, onCancel } = useConfirm()
 const companies = ref([])
 
 const {
@@ -321,15 +321,19 @@ async function fetchRates(companyId) {
   const res = await listCompanyRates(companyId)
   companyRates.value = res.data
 }
+// An empty field means no company rate; a typed 0 is a rate
+const rateOrNull = value => (value === '' ? null : value)
+
 async function saveRate(companyId) {
   if (!rateForm.value.car) return
+  if (!await askToSave('Save car rate', 'Save this company rate? New duty slips will use it.')) return
   await saveCompanyRate(companyId, {
     car:             rateForm.value.car,
     company:         companyId,
-    base_rate:       rateForm.value.base_rate       || null,
-    extra_km_rate:   rateForm.value.extra_km_rate   || null,
-    extra_hr_rate:   rateForm.value.extra_hr_rate   || null,
-    outstation_rate: rateForm.value.outstation_rate || null,
+    base_rate:       rateOrNull(rateForm.value.base_rate),
+    extra_km_rate:   rateOrNull(rateForm.value.extra_km_rate),
+    extra_hr_rate:   rateOrNull(rateForm.value.extra_hr_rate),
+    outstation_rate: rateOrNull(rateForm.value.outstation_rate),
   })
   rateForm.value = { car: '', base_rate: '', extra_km_rate: '', extra_hr_rate: '', outstation_rate: '' }
   await fetchRates(companyId)
@@ -373,6 +377,11 @@ function closeModal() {
 }
 
 async function submit() {
+  const ok = await askToSave(
+    editingCompany.value ? 'Save company' : 'Add company',
+    `${editingCompany.value ? 'Save the changes to' : 'Add'} ${form.value.name || 'this company'}?`,
+  )
+  if (!ok) return
   submitting.value = true
   error.value = ''
   try {
@@ -399,7 +408,7 @@ async function submit() {
 async function deleteCompany(company) {
   const ok = await ask({
     title: `Delete "${company.name}"`,
-    message: `This will permanently delete ${company.name} and all associated data. This cannot be undone.`,
+    message: `Delete ${company.name}, with its guests and car rates? Existing records keep them.`,
     confirmLabel: 'Delete',
   })
   if (!ok) return

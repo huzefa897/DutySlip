@@ -33,7 +33,7 @@ def cell_texts(sheet):
 
 def pdf_html(client, url):
     """The HTML handed to the PDF renderer, which is not run."""
-    with mock.patch("api.invoices.pdf.HTML") as renderer:
+    with mock.patch("api.common.pdf.HTML") as renderer:
         renderer.return_value.render.return_value.write_pdf.return_value = b"%PDF"
         response = client.get(url)
     assert response.status_code == 200, response.status_code

@@ -2,7 +2,7 @@
   <Teleport to="body">
     <div
       v-if="visible"
-      class="modal-overlay"
+      class="modal-overlay modal-overlay--confirm"
       @click.self="cancel"
     >
       <div class="modal-card modal-card--sm">

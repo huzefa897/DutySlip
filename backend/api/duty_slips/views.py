@@ -1,13 +1,16 @@
 import datetime
 from io import BytesIO
 
+from django.db import transaction
 from django.http import HttpResponse
 from openpyxl import Workbook
 from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
+from api.audit.log import record
 from api.billing.calculators import compute_duty_slip
+from api.business_settings.serializers import with_business
 from api.common.money import currency_symbol
 from api.models import BusinessSettings, DutySlip
 
@@ -16,11 +19,22 @@ from .serializers import DutySlipSerializer
 from .services import create_duty_slip, delete_duty_slip, update_duty_slip
 
 
+def id_list(ids):
+    return [int(value) for value in ids.split(",") if value.strip().isdigit()]
+
+
 @api_view(["GET", "POST"])
 def duty_slip_list(request):
     if request.method == "GET":
         duty_slips = DutySlip.objects.all().order_by("-date")
-        return Response(DutySlipSerializer(duty_slips, many=True).data)
+        ids = request.query_params.get("ids", "")
+        if not ids:
+            return Response(DutySlipSerializer(duty_slips, many=True).data)
+        # Named slips are being shown as documents, so their details come too
+        duty_slips = duty_slips.filter(id__in=id_list(ids))
+        return Response(
+            [with_business(DutySlipSerializer(s).data, s) for s in duty_slips]
+        )
 
     serializer = DutySlipSerializer(data=request.data)
     if serializer.is_valid():
@@ -41,7 +55,8 @@ def duty_slip_detail(request, pk):
         )
 
     if request.method == "GET":
-        return Response(DutySlipSerializer(duty_slip).data)
+        data = DutySlipSerializer(duty_slip).data
+        return Response(with_business(data, duty_slip))
 
     if request.method == "PUT":
         return update_response(duty_slip, request.data)
@@ -71,6 +86,14 @@ def duplicate_duty_slip(request, pk):
             {"error": "Duty slip not found"}, status=status.HTTP_404_NOT_FOUND
         )
 
+    with transaction.atomic():
+        new_duty_slip = _duplicate(duty_slip)
+    return Response(
+        DutySlipSerializer(new_duty_slip).data, status=status.HTTP_201_CREATED
+    )
+
+
+def _duplicate(duty_slip):
     new_duty_slip = DutySlip.objects.create(
         invoice=None,
         company=duty_slip.company,
@@ -89,9 +112,8 @@ def duplicate_duty_slip(request, pk):
     )
     new_duty_slip = compute_duty_slip(new_duty_slip)
     new_duty_slip.save()
-    return Response(
-        DutySlipSerializer(new_duty_slip).data, status=status.HTTP_201_CREATED
-    )
+    record("created", new_duty_slip)
+    return new_duty_slip
 
 
 @api_view(["GET"])
@@ -99,8 +121,7 @@ def download_duty_slips_excel(request):
     qs = DutySlip.objects.select_related("car", "company", "invoice")
     ids = request.query_params.get("ids", "")
     if ids:
-        id_list = [int(value) for value in ids.split(",") if value.strip().isdigit()]
-        qs = qs.filter(id__in=id_list)
+        qs = qs.filter(id__in=id_list(ids))
     else:
         guest_name = request.query_params.get("guest_name", "").strip()
         company = request.query_params.get("company", "").strip()

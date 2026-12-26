@@ -26,11 +26,11 @@ const DATA = {
 // path in the app, then the requests it makes
 const PAGES = {
   '/': ['/invoices/', '/settings/', '/duty-slips/'],
-  '/duty-slips': ['/cars/', '/companies/', '/settings/', '/duty-slips/'],
+  '/duty-slips': ['/settings/', '/duty-slips/'],
   '/duty-slips/create': ['/cars/', '/companies/', '/invoices/', '/settings/'],
-  '/duty-slips/print': ['/settings/', '/duty-slips/'],
+  '/duty-slips/print': ['/settings/'],
   '/duty-slips/1': ['/settings/', '/duty-slips/1/'],
-  '/invoices': ['/companies/', '/invoices/', '/settings/'],
+  '/invoices': ['/invoices/', '/settings/'],
   '/invoices/create': ['/companies/', '/settings/'],
   '/invoices/4/edit': ['/invoices/4/edit/', '/settings/'],
   '/invoices/4': ['/invoices/4/', '/settings/', '/duty-slips/'],

@@ -26,7 +26,7 @@
       class="table-card"
     >
       <div class="table-shell">
-        <table class="data-table">
+        <table class="data-table data-table--stacks">
           <thead>
             <tr>
               <th>
@@ -52,19 +52,31 @@
               v-for="car in paginatedCars"
               :key="car.id"
             >
-              <td>
+              <td data-label="Name">
                 {{ car.name }}
               </td>
-              <td class="data-table__numeric data-table__accent">
+              <td
+                class="data-table__numeric data-table__accent"
+                data-label="Base Rate"
+              >
                 {{ currencySymbol }}{{ car.base_rate }}
               </td>
-              <td class="data-table__numeric data-table__muted">
+              <td
+                class="data-table__numeric data-table__muted"
+                data-label="Extra KM Rate"
+              >
                 {{ currencySymbol }}{{ car.extra_km_rate }}/km
               </td>
-              <td class="data-table__numeric data-table__muted">
+              <td
+                class="data-table__numeric data-table__muted"
+                data-label="Extra Hr Rate"
+              >
                 {{ currencySymbol }}{{ car.extra_hr_rate }}/hr
               </td>
-              <td class="data-table__numeric data-table__muted">
+              <td
+                class="data-table__numeric data-table__muted"
+                data-label="Outstation Rate"
+              >
                 {{ currencySymbol }}{{ car.outstation_rate }}/km
               </td>
               <td class="data-table__actions">
@@ -223,7 +235,7 @@ import { useConfirm } from '../../../shared/composables/useConfirm'
 import RowActionMenu from '../../../shared/components/RowActionMenu.vue'
 
 const { visible: confirmVisible, title: confirmTitle, message: confirmMessage,
-  confirmLabel, destructive, ask, onConfirm, onCancel } = useConfirm()
+  confirmLabel, destructive, ask, askToSave, onConfirm, onCancel } = useConfirm()
 
 const cars = ref([])
 
@@ -283,6 +295,11 @@ function closeModal() {
 }
 
 async function submit() {
+  const ok = await askToSave(
+    editingCar.value ? 'Save car' : 'Add car',
+    `${editingCar.value ? 'Save the changes to' : 'Add'} ${form.value.name || 'this car'}?`,
+  )
+  if (!ok) return
   submitting.value = true
   error.value = ''
   try {
@@ -310,7 +327,7 @@ async function submit() {
 async function deleteCar(car) {
   const ok = await ask({
     title: `Delete "${car.name}"`,
-    message: `This will permanently delete the ${car.name}. This cannot be undone.`,
+    message: `Delete the ${car.name}? Existing records keep it.`,
     confirmLabel: 'Delete',
   })
   if (!ok) return

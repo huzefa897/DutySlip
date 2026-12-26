@@ -48,6 +48,37 @@ class BackupTests(Base):
         Company.objects.create(name="C", abn="3")
         self.make_duty_slip()
 
+    def test_a_backup_without_numbers_gets_the_ones_shown_then(self):
+        data = self.backup()
+        for row in data["invoices"]:
+            del row["number"], row["serial"]
+
+        self.assertEqual(self.restore(data).status_code, 200)
+        invoice = Invoice.objects.get()
+        self.assertEqual(invoice.number, f"786/110/2024{self.invoice.id:03}")
+        self.assertEqual(invoice.serial, self.invoice.id)
+
+    def test_stored_details_survive_a_round_trip(self):
+        Company.objects.update(name="Renamed")
+        self.assertEqual(self.restore(self.backup()).status_code, 200)
+        self.assertEqual(Invoice.objects.get().company_name, "A")
+        self.assertEqual(Invoice.objects.get().business.name, "Biz")
+        self.assertEqual(DutySlip.objects.get().business.logo, PNG_LOGO)
+
+    def test_a_backup_without_stored_details_gets_them_from_its_records(self):
+        data = self.backup()
+        del data["business_snapshots"]
+        for key in ("invoices", "duty_slips"):
+            for row in data[key]:
+                for name in ("business_id", "company_name", "company_abn", "car_name"):
+                    row.pop(name, None)
+
+        self.assertEqual(self.restore(data).status_code, 200)
+        self.assertEqual(Invoice.objects.get().company_name, "A")
+        self.assertEqual(Invoice.objects.get().business.name, "Biz")
+        self.assertEqual(DutySlip.objects.get().car_name, "Car")
+        self.assertEqual(DutySlip.objects.get().business.name, "Biz")
+
     def test_restore_brings_back_the_logo(self):
         data = self.backup()
         BusinessSettings.objects.update(logo=None)

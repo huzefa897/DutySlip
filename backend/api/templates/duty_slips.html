@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @page { size: A4 portrait; margin: 8mm; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: sans-serif; color: #1d5c99; }
+
+    .pair { break-after: page; }
+    .pair:last-child { break-after: auto; }
+
+    /* Exact size: two of these plus a gap fill one page */
+    .slip {
+      position: relative;
+      width: 194mm;
+      height: 136mm;
+      overflow: hidden;
+      margin-bottom: 8mm;
+      padding: 5mm 6mm;
+      border: 1px solid #1d5c99;
+    }
+
+    .head, .line { display: table; width: 100%; table-layout: fixed; }
+    .head > div, .field { display: table-cell; vertical-align: top; }
+
+    .contact { width: 22%; font-size: 8pt; line-height: 1.35; }
+    .contact img { max-height: 11mm; max-width: 25mm; }
+    .address { white-space: pre-line; }
+
+    .title { text-align: center; }
+    .business {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 14pt;
+      font-weight: bold;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .business span { margin: 0 0.2em; }
+    .business span::first-letter { color: #9b2c2c; font-size: 1.3em; }
+    .heading {
+      margin-top: 2mm;
+      color: #9b2c2c;
+      font-size: 11pt;
+      font-weight: bold;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .meta { width: 23%; text-align: right; font-size: 9pt; }
+    .meta strong { color: #111; }
+
+    .line { margin-top: 2.2mm; font-size: 8.5pt; }
+    .field { padding-right: 3mm; white-space: nowrap; }
+    .field:last-child { padding-right: 0; }
+    .field > span { display: table; width: 100%; }
+    .label { display: table-cell; width: 1%; padding-right: 1.5mm; }
+    .value {
+      display: table-cell;
+      height: 4.5mm;
+      overflow: hidden;
+      border-bottom: 1px dotted #1d5c99;
+      color: #111;
+      font-weight: bold;
+    }
+
+    .foot { position: absolute; left: 6mm; right: 6mm; bottom: 5mm; }
+    .further { width: 60%; }
+    .signature {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 42mm;
+      padding-top: 1.5mm;
+      border-top: 1px solid #1d5c99;
+      text-align: center;
+      font-size: 8.5pt;
+    }
+  </style>
+</head>
+<body>
+  {% for pair in pages %}
+  <div class="pair">
+    {% for slip in pair %}
+    <div class="slip">
+      <div class="head">
+        <div class="contact">
+          {% if slip.business.logo %}<img src="{{ slip.business.logo }}" alt="">{% endif %}
+          <p class="address">{{ slip.business.address }}</p>
+          <p>{{ slip.business.phone }}</p>
+          {% if slip.business.email %}<p>@ : {{ slip.business.email }}</p>{% endif %}
+        </div>
+        <div class="title">
+          <p class="business">{% for word in slip.words %}<span>{{ word }}</span> {% endfor %}</p>
+          <p class="heading">Duty Slip</p>
+        </div>
+        <div class="meta">
+          <p>No. <strong>{{ slip.record.id }}</strong></p>
+          <p>Date <strong>{{ slip.record.date|date:"d/m/Y" }}</strong></p>
+        </div>
+      </div>
+
+      {% for line in slip.lines %}
+      <div class="line">
+        {% for label, value in line %}
+        <div class="field"><span><span class="label">{{ label }}</span><span class="value">{% if value %}{{ value }}{% else %}&nbsp;{% endif %}</span></span></div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+
+      <div class="foot">
+        <div class="further">
+          <div class="line"><div class="field"><span><span class="label">Further Requirement Date</span><span class="value">&nbsp;</span></span></div></div>
+          <div class="line">
+            <div class="field"><span><span class="label">Time</span><span class="value">&nbsp;</span></span></div>
+            <div class="field"><span><span class="label">Place</span><span class="value">&nbsp;</span></span></div>
+          </div>
+          <div class="line"><div class="field"><span><span class="label">Car Booked by</span><span class="value">&nbsp;</span></span></div></div>
+        </div>
+        <p class="signature">Guest's Signature</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</body>
+</html>

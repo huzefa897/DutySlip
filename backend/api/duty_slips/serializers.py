@@ -4,16 +4,20 @@ from api.models import DutySlip
 
 
 class DutySlipSerializer(serializers.ModelSerializer):
-    car_name = serializers.CharField(source="car.name", read_only=True)
-    company_name = serializers.CharField(source="company.name", read_only=True)
     invoice_created_at = serializers.DateTimeField(
         source="invoice.created_at", read_only=True, allow_null=True
     )
 
+    invoice_number = serializers.CharField(
+        source="invoice.number", read_only=True, allow_null=True
+    )
+
     class Meta:
         model = DutySlip
-        fields = "__all__"
+        exclude = ["business", "deleted_at"]
         read_only_fields = [
+            "car_name",
+            "company_name",
             "total_kms",
             "extra_kms",
             "extra_kms_amount",

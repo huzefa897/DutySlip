@@ -12,11 +12,13 @@ class ExportTests(Base):
             set(data),
             {
                 "version",
+                "audit_entries",
                 "exported_at",
                 "companies",
                 "guests",
                 "cars",
                 "company_rates",
+                "business_snapshots",
                 "invoices",
                 "duty_slips",
                 "business_settings",

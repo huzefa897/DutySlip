@@ -330,10 +330,22 @@
         </form>
       </div>
     </div>
+
+    <ConfirmDialog
+      :visible="visible"
+      :title="title"
+      :message="message"
+      :confirm-label="confirmLabel"
+      :destructive="destructive"
+      @confirm="onConfirm"
+      @cancel="onCancel"
+    />
   </Teleport>
 </template>
 
 <script setup>
+import ConfirmDialog from '../../../shared/components/ConfirmDialog.vue'
+import { useConfirm } from '../../../shared/composables/useConfirm'
 import SkeletonList from '../../../shared/components/SkeletonList.vue'
 import { X } from '@lucide/vue'
 import { computed, ref, onMounted, watch } from 'vue'
@@ -342,6 +354,8 @@ import { dutySlipUrl, createDutySlip, saveDutySlip } from '../api'
 import { listCars } from '../../fleet/api'
 import { currencySymbol } from '../../../shared/stores/currency'
 import AutocompleteInput from '../../../shared/components/AutoCompleteInput.vue'
+
+const { visible, title, message, confirmLabel, destructive, askToSave, onConfirm, onCancel } = useConfirm()
 
 const props = defineProps({
     guestName: String,
@@ -454,6 +468,7 @@ watch(
 )
 
 async function addGuest(name) {
+    if (!await askToSave('Add guest', `Add ${name} as a guest of this company?`)) return
     try {
         const res = await createGuest(form.value.company, { name })
         guestOptions.value = [...guestOptions.value, res.data].sort((a, b) => a.name.localeCompare(b.name))
@@ -472,6 +487,11 @@ function goToStepTwo() {
 }
 
 async function submit() {
+    const ok = await askToSave(
+        props.dutySlip ? 'Save duty slip' : 'Create duty slip',
+        props.dutySlip ? 'Save the changes to this duty slip?' : 'Create this duty slip?',
+    )
+    if (!ok) return
     submitting.value = true
     error.value = ''
     try {

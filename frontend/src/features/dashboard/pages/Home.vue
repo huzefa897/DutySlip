@@ -98,7 +98,7 @@
           >
             <div>
               <p class="card-id">
-                INV-{{ formatSlipId(slip.id, slip.created_at) }}
+                {{ slip.number }}
               </p>
               <p class="card-name">
                 {{ slip.guest_name }}
@@ -194,7 +194,6 @@ import { listDutySlips } from '../../duty-slips/api'
 import { listInvoices } from '../../invoices/api'
 import { getSettings } from '../../settings/api'
 import { currencySymbol } from '../../../shared/stores/currency'
-import { formatSlipId } from '../../../shared/utils/formatId'
 import PaymentStatusBadge from '../../invoices/components/PaymentStatusBadge.vue'
 
 const allSlips  = ref([])

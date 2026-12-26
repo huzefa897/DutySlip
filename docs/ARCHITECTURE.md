@@ -13,11 +13,12 @@ One Django app, `api`, split into packages.
 | `companies` | Company, Guest | `companies/`, `guests/`, `invoice-guests/` |
 | `fleet` | Car | `cars/` |
 | `billing` | CompanyRate, rates, charges | `companies/<id>/rates/` |
-| `duty_slips` | DutySlip, its changes, invoice totals, report | `duty-slips/` |
-| `invoices` | Invoice, PDF, Excel, reference number | `invoices/` |
+| `duty_slips` | DutySlip, its changes, invoice totals, report, slip PDF | `duty-slips/` |
+| `invoices` | Invoice, its number, PDF, Excel | `invoices/` |
 | `backups` | export, restore, GitHub | `backup/`, `restore/` |
-| `business_settings` | BusinessSettings | `settings/` |
-| `common` | money in words and symbols, test fixtures | none |
+| `business_settings` | BusinessSettings, BusinessSnapshot | `settings/` |
+| `audit` | AuditEntry, writing and reading the log | none |
+| `common` | soft delete, PDF rendering, money in words and symbols, test fixtures | none |
 
 `api/models.py` only imports every model; `api/urls.py` is the one URL list;
 migrations and management commands stay in `api/`.
@@ -27,12 +28,13 @@ migrations and management commands stay in `api/`.
 ```text
 invoices ──> duty_slips ──> billing ──> fleet, companies
 backups ──> every package's models
-every package ──> common          (common imports no package)
+every package ──> common, audit, business_settings
 ```
 
 - One way only. `duty_slips` never imports `invoices`.
 - Creating, updating, deleting and re-totalling live in
   `duty_slips/services.py`. It re-totals whatever invoice a slip belongs to.
+- `common` imports no package.
 - A model refers to another package's model by name (`"api.Invoice"`).
 - Code may import models from `api.models`.
 
@@ -49,6 +51,23 @@ A priced duty slip keeps its rates. Changing its car or company clears them.
 Charges are in `billing/calculators.py`: 80 km and 8 hour thresholds,
 overnight trips, unrounded hours when pricing and 2 decimals for display. No
 other place should resolve rates or price a slip, and the frontend doesn't.
+
+### Records that never change under you
+
+- Deleting sets `deleted_at` (`common/models.py`). `objects` and related
+  managers show live rows; backups and invoice serials use `all_objects`.
+- Duty slips and invoices store company, car and business details when created.
+  Business details are shared `BusinessSnapshot` rows.
+- A finalised invoice and its duty slips can't be edited, deleted or removed
+  until it is reopened (`duty_slips/services.py:check_unlocked`).
+- An invoice stores its number: the prefix in Settings plus a serial that never
+  restarts. Invoices older than this kept `786/110/<year><id>`.
+- Every change is written to `AuditEntry` in the same transaction.
+
+### Zip download
+
+`GET invoices/<id>/zip/` holds the invoice PDF and, two to a page, its duty
+slips. `templates/duty_slips.html` follows `DutySlipSheet.vue`: change both.
 
 ### Backups
 
@@ -93,8 +112,14 @@ src/
 
 Found during the restructure and deliberately left unchanged.
 
-- A finalised invoice can be deleted, and its duty slips edited or deleted.
-- Saving, assigning and re-totalling aren't one transaction and lock no rows.
+- Audit entries name nobody until there is a login.
+- Lists show amounts in today's currency symbol; only documents keep their own.
+- Records older than snapshots hold the details as they were when migrated.
+- The company rates view saves input without serializer validation.
+- There is no authentication, CORS allows every origin, and `DEBUG` and the
+  secret key have unsafe defaults.
+- `.env.example` holds a fixed secret key that installs may copy unchanged.
+- Re-totalling locks no rows, so two changes at once can overwrite a total.
 - `GET /api/backup/` also pushes to GitHub, and GitHub requests have no timeout.
 - Outstation slips store no `base_rate`, so the invoice Excel "Basic Rate"
   column shows today's rate. A test records this.

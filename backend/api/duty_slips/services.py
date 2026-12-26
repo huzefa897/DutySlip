@@ -2,8 +2,20 @@
 
 from decimal import Decimal
 
+from django.db import transaction
+from rest_framework.exceptions import ValidationError
+
+from api.audit.log import record
 from api.billing.calculators import compute_duty_slip
 from api.models import DutySlip
+
+LOCKED = "This invoice is finalised. Set it to draft first."
+
+
+def check_unlocked(invoice):
+    """A finalised invoice and its duty slips can't change until it is reopened."""
+    if invoice and invoice.status == "finalised":
+        raise ValidationError({"error": LOCKED})
 
 
 def compute_invoice_total(invoice):
@@ -14,6 +26,7 @@ def compute_invoice_total(invoice):
     return invoice
 
 
+@transaction.atomic
 def create_duty_slip(serializer):
     duty_slip = serializer.save()
     if duty_slip.guest:
@@ -22,18 +35,27 @@ def create_duty_slip(serializer):
     duty_slip.save()
     if duty_slip.invoice:
         compute_invoice_total(duty_slip.invoice)
+    record("created", duty_slip)
     return duty_slip
 
 
+@transaction.atomic
 def update_duty_slip(serializer):
     """Save a validated change to an existing duty slip."""
     duty_slip = serializer.instance
     old_invoice = duty_slip.invoice
+    check_unlocked(old_invoice)
     old_pricing = (duty_slip.car_id, duty_slip.company_id)
+    old_car, old_company = old_pricing
 
     duty_slip = serializer.save()
     if duty_slip.guest:
         duty_slip.guest_name = duty_slip.guest.name
+    # A newly picked car or company brings its current name
+    if duty_slip.car_id != old_car:
+        duty_slip.car_name = ""
+    if duty_slip.company_id != old_company:
+        duty_slip.company_name = ""
     if (duty_slip.car_id, duty_slip.company_id) != old_pricing:
         # A different car or company means different rates
         duty_slip.base_rate = duty_slip.extra_km_rate = duty_slip.extra_hr_rate = None
@@ -44,11 +66,15 @@ def update_duty_slip(serializer):
         compute_invoice_total(old_invoice)
     if duty_slip.invoice:
         compute_invoice_total(duty_slip.invoice)
+    record("updated", duty_slip)
     return duty_slip
 
 
+@transaction.atomic
 def delete_duty_slip(duty_slip):
     invoice = duty_slip.invoice
-    duty_slip.delete()
+    check_unlocked(invoice)
+    duty_slip.soft_delete()
+    record("deleted", duty_slip)
     if invoice:
         compute_invoice_total(invoice)

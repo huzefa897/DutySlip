@@ -1,6 +1,8 @@
 import datetime
 from io import BytesIO
+from zipfile import ZIP_DEFLATED, ZipFile
 
+from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from openpyxl import Workbook
@@ -8,17 +10,27 @@ from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from api.billing.calculators import display_hours
+from api.audit.log import record
+from api.business_settings.serializers import with_business
 from api.common.money import currency_symbol
+from api.duty_slips.pdf import duty_slips_document
 from api.duty_slips.serializers import DutySlipSerializer
-from api.duty_slips.services import compute_invoice_total
+from api.duty_slips.services import check_unlocked, compute_invoice_total
 from api.duty_slips.views import delete_response, update_response
 from api.models import BusinessSettings, DutySlip, Invoice
 
 from .excel import build_invoice_sheet
-from .pdf import build_invoice_html
-from .reference import invoice_reference
+from .pdf import invoice_document
 from .serializers import InvoiceSerializer
+
+
+def business_of(record):
+    """The details it was created with; today's only if none were set up then."""
+    return record.business or BusinessSettings.objects.first()
+
+
+def file_name(number):
+    return number.replace("/", "-")
 
 
 @api_view(["GET", "POST"])
@@ -29,10 +41,12 @@ def invoice_list(request):
 
     serializer = InvoiceSerializer(data=request.data)
     if serializer.is_valid():
-        invoice = serializer.save()
-        if invoice.guest:
-            invoice.guest_name = invoice.guest.name
-            invoice.save(update_fields=["guest_name"])
+        with transaction.atomic():
+            invoice = serializer.save()
+            if invoice.guest:
+                invoice.guest_name = invoice.guest.name
+                invoice.save(update_fields=["guest_name"])
+            record("created", invoice)
         return Response(InvoiceSerializer(invoice).data, status=status.HTTP_201_CREATED)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -47,10 +61,15 @@ def invoice_detail(request, pk):
         )
 
     if request.method == "GET":
-        return Response(InvoiceSerializer(invoice).data)
+        return Response(with_business(InvoiceSerializer(invoice).data, invoice))
 
     if request.method == "DELETE":
-        invoice.delete()
+        check_unlocked(invoice)
+        # Deleted invoices keep their number; their slips become unassigned
+        with transaction.atomic():
+            invoice.duty_slips.update(invoice=None)
+            invoice.soft_delete()
+            record("deleted", invoice)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -69,6 +88,7 @@ def invoice_edit(request, pk):
     )
     data = InvoiceSerializer(invoice).data
     data.pop("duty_slips")
+    with_business(data, invoice)
     return Response(
         {"invoice": data, "duty_slips": DutySlipSerializer(duty_slips, many=True).data}
     )
@@ -103,11 +123,7 @@ def assign_duty_slips_to_invoice(request, pk):
             {"error": "Invoice not found"}, status=status.HTTP_404_NOT_FOUND
         )
 
-    if invoice.status == "finalised":
-        return Response(
-            {"error": "This invoice is finalised. Set it to draft first."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
+    check_unlocked(invoice)
 
     duty_slip_ids = request.data.get("duty_slip_ids", [])
     duty_slips = DutySlip.objects.filter(id__in=duty_slip_ids)
@@ -136,10 +152,14 @@ def assign_duty_slips_to_invoice(request, pk):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    duty_slips.update(invoice=invoice)
-    for other in previous:
-        compute_invoice_total(other)
-    compute_invoice_total(invoice)
+    with transaction.atomic():
+        moving = list(duty_slips.exclude(invoice=invoice))
+        duty_slips.update(invoice=invoice)
+        for other in previous:
+            compute_invoice_total(other)
+        compute_invoice_total(invoice)
+        for duty_slip in moving:
+            record("assigned", duty_slip)
     return Response(InvoiceSerializer(invoice).data)
 
 
@@ -151,9 +171,12 @@ def remove_duty_slip_from_invoice(request, pk, duty_slip_id):
     except (Invoice.DoesNotExist, DutySlip.DoesNotExist):
         return Response({"error": "Not found"}, status=status.HTTP_404_NOT_FOUND)
 
-    duty_slip.invoice = None
-    duty_slip.save()
-    compute_invoice_total(invoice)
+    check_unlocked(invoice)
+    with transaction.atomic():
+        duty_slip.invoice = None
+        duty_slip.save()
+        compute_invoice_total(invoice)
+        record("removed", duty_slip)
     return Response(InvoiceSerializer(invoice).data)
 
 
@@ -168,8 +191,11 @@ def update_invoice_status(request, pk):
     if new_status not in ["draft", "finalised"]:
         return Response({"error": "Invalid status"}, status=status.HTTP_400_BAD_REQUEST)
 
-    invoice.status = new_status
-    invoice.save()
+    if invoice.status != new_status:
+        with transaction.atomic():
+            invoice.status = new_status
+            invoice.save()
+            record("finalised" if new_status == "finalised" else "reopened", invoice)
     return Response(InvoiceSerializer(invoice).data)
 
 
@@ -186,58 +212,65 @@ def update_invoice_payment_status(request, pk):
             {"error": "Invalid payment status"}, status=status.HTTP_400_BAD_REQUEST
         )
 
-    invoice.payment_status = new_status
-    invoice.save()
+    if invoice.payment_status != new_status:
+        with transaction.atomic():
+            invoice.payment_status = new_status
+            invoice.save()
+            record(new_status, invoice)
     return Response(InvoiceSerializer(invoice).data)
 
 
 @api_view(["GET"])
 def download_invoice_pdf(request, pk):
     try:
-        invoice = Invoice.objects.select_related("company").get(pk=pk)
+        invoice = Invoice.objects.get(pk=pk)
     except Invoice.DoesNotExist:
         return Response({"error": "Not found"}, status=404)
 
-    duty_slips = (
-        DutySlip.objects.filter(invoice=invoice).select_related("car").order_by("date")
-    )
-    duty_slips_with_totals = []
-    for duty_slip in duty_slips:
-        duty_slip.total_hrs = display_hours(duty_slip)
-        duty_slips_with_totals.append(duty_slip)
-
-    biz = BusinessSettings.objects.first()
-    currency = currency_symbol(biz)
-    invoice_ref = invoice_reference(invoice)
-    logo_url = biz.logo if biz and biz.logo else ""
-    today = datetime.date.today().strftime("%d %B %Y")
-
-    pdf = build_invoice_html(
-        invoice,
-        duty_slips_with_totals,
-        biz,
-        currency,
-        invoice_ref,
-        logo_url,
-        today,
-        request.build_absolute_uri(),
+    pdf = invoice_document(
+        invoice, business_of(invoice), request.build_absolute_uri()
     ).write_pdf()
+    invoice_ref = invoice.number
     response = HttpResponse(pdf, content_type="application/pdf")
     response["Content-Disposition"] = (
-        f'attachment; filename="invoice-{invoice_ref}.pdf"'
+        f'attachment; filename="invoice-{file_name(invoice_ref)}.pdf"'
     )
     return response
 
 
 @api_view(["GET"])
+def download_invoice_zip(request, pk):
+    """The invoice and all its duty slips, as two PDFs in one file."""
+    invoice = get_object_or_404(Invoice.objects, pk=pk)
+    base_url = request.build_absolute_uri()
+    name = file_name(invoice.number)
+    documents = {
+        f"invoice-{name}.pdf": invoice_document(invoice, business_of(invoice), base_url)
+    }
+    duty_slips = list(invoice.duty_slips.order_by("date", "id"))
+    if duty_slips:
+        documents[f"duty-slips-{name}.pdf"] = duty_slips_document(
+            duty_slips, business_of, base_url
+        )
+
+    buf = BytesIO()
+    with ZipFile(buf, "w", ZIP_DEFLATED) as archive:
+        for filename, document in documents.items():
+            archive.writestr(filename, document.write_pdf())
+    response = HttpResponse(buf.getvalue(), content_type="application/zip")
+    response["Content-Disposition"] = f'attachment; filename="invoice-{name}.zip"'
+    return response
+
+
+@api_view(["GET"])
 def download_invoice_excel(request, pk):
-    invoice = get_object_or_404(Invoice.objects.select_related("company"), pk=pk)
+    invoice = get_object_or_404(Invoice.objects, pk=pk)
     duty_slips = list(
         DutySlip.objects.filter(invoice=invoice).select_related("car").order_by("date")
     )
-    biz = BusinessSettings.objects.first()
+    biz = business_of(invoice)
     currency = currency_symbol(biz)
-    invoice_ref = invoice_reference(invoice)
+    invoice_ref = invoice.number
 
     wb = Workbook()
     ws = wb.active
@@ -252,7 +285,7 @@ def download_invoice_excel(request, pk):
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
     response["Content-Disposition"] = (
-        f'attachment; filename="invoice-{invoice_ref}.xlsx"'
+        f'attachment; filename="invoice-{file_name(invoice_ref)}.xlsx"'
     )
     return response
 
@@ -263,43 +296,12 @@ def bulk_download_invoice_pdf(request):
     if not ids:
         return Response({"error": "No invoice IDs provided."}, status=400)
 
-    invoices = (
-        Invoice.objects.filter(id__in=ids).select_related("company").order_by("id")
-    )
-    biz = BusinessSettings.objects.first()
-    currency = currency_symbol(biz)
-    today = datetime.date.today().strftime("%d %B %Y")
-    request_base_url = request.build_absolute_uri()
-
-    documents = []
-    valid_refs = []
-    for invoice in invoices:
-        duty_slips = (
-            DutySlip.objects.filter(invoice=invoice)
-            .select_related("car")
-            .order_by("date")
-        )
-        duty_slips_with_totals = []
-        for duty_slip in duty_slips:
-            duty_slip.total_hrs = display_hours(duty_slip)
-            duty_slips_with_totals.append(duty_slip)
-
-        invoice_ref = invoice_reference(invoice)
-        logo_url = biz.logo if biz and biz.logo else ""
-
-        documents.append(
-            build_invoice_html(
-                invoice,
-                duty_slips_with_totals,
-                biz,
-                currency,
-                invoice_ref,
-                logo_url,
-                today,
-                request_base_url,
-            )
-        )
-        valid_refs.append(invoice_ref)
+    invoices = Invoice.objects.filter(id__in=ids).order_by("id")
+    base_url = request.build_absolute_uri()
+    documents = [
+        invoice_document(invoice, business_of(invoice), base_url)
+        for invoice in invoices
+    ]
 
     if not documents:
         return Response({"error": "No valid invoices found."}, status=404)
@@ -322,24 +324,18 @@ def bulk_export_excel(request):
     if not ids:
         return Response({"error": "No invoice IDs provided."}, status=400)
 
-    invoices = (
-        Invoice.objects.filter(id__in=ids).select_related("company").order_by("id")
-    )
-    biz = BusinessSettings.objects.first()
-    currency = currency_symbol(biz)
-
+    invoices = Invoice.objects.filter(id__in=ids).order_by("id")
     wb = Workbook()
     wb.remove(wb.active)  # remove default blank sheet
 
     for invoice in invoices:
-        duty_slips = list(
-            DutySlip.objects.filter(invoice=invoice)
-            .select_related("car")
-            .order_by("date")
-        )
-        invoice_ref = invoice_reference(invoice)
+        duty_slips = list(DutySlip.objects.filter(invoice=invoice).order_by("date"))
+        invoice_ref = invoice.number
         ws = wb.create_sheet(title=f"INV-{str(invoice.id).zfill(3)}")
-        build_invoice_sheet(ws, invoice, duty_slips, biz, currency, invoice_ref)
+        biz = business_of(invoice)
+        build_invoice_sheet(
+            ws, invoice, duty_slips, biz, currency_symbol(biz), invoice_ref
+        )
 
     if not wb.sheetnames:
         return Response({"error": "No valid invoices found."}, status=404)

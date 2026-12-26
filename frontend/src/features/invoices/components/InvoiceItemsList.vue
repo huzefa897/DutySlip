@@ -16,7 +16,7 @@
         >
           <span class="invoice-item__name">{{ dutySlip.guest_name }} - {{ dutySlip.car_name }}</span>
           <span class="invoice-item__meta">
-            {{ dutySlip.date.split('-').reverse().join('/') }} · {{ currencySymbol }}{{ dutySlip.amount }}
+            {{ dutySlip.date.split('-').reverse().join('/') }} · {{ symbol }}{{ dutySlip.amount }}
           </span>
           <ChevronDown
             :size="18"
@@ -39,15 +39,18 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { ChevronDown } from '@lucide/vue'
 import { AccordionContent, AccordionHeader, AccordionItem, AccordionRoot, AccordionTrigger } from 'reka-ui'
-import { currencySymbol } from '../../../shared/stores/currency'
+import { documentSymbol } from '../../../shared/stores/currency'
 import DutySlipSheet from '../../duty-slips/components/DutySlipSheet.vue'
 
-defineProps({
+const props = defineProps({
   dutySlips: { type: Array, default: () => [] },
   business: { type: Object, required: true },
 })
+
+const symbol = computed(() => documentSymbol(props.business))
 
 // Once the fold has finished opening, bring all of it into view
 function revealWhenOpen(event) {

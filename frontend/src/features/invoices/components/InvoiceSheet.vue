@@ -37,7 +37,7 @@
 
       <dl class="invoice-sheet__meta">
         <dt>No.</dt>
-        <dd>{{ formatSlipId(invoice.id, invoice.created_at) }}</dd>
+        <dd>{{ invoice.number }}</dd>
         <dt>Date</dt>
         <dd>{{ formatDate(invoice.created_at) }}</dd>
       </dl>
@@ -75,20 +75,38 @@
             v-for="dutySlip in invoice.duty_slips"
             :key="dutySlip.id"
           >
-            <td>
+            <td data-label="Date">
               <router-link :to="`/duty-slips/${dutySlip.id}`">
                 {{ formatDate(dutySlip.date) }}
               </router-link>
             </td>
-            <td>{{ dutySlip.duty_type === 'outstation' ? 'Outstation' : 'Regular' }}</td>
-            <td>{{ dutySlip.car_name }}</td>
-            <td>{{ formatTotalHrs(dutySlip) }}</td>
-            <td>{{ dutySlip.extra_hrs }}</td>
-            <td>{{ dutySlip.total_kms }}</td>
-            <td>{{ dutySlip.extra_kms }}</td>
-            <td>{{ currencySymbol }}{{ dutySlip.driver_bhatta }}</td>
-            <td>{{ currencySymbol }}{{ dutySlip.parking }}</td>
-            <td>{{ currencySymbol }}{{ dutySlip.amount }}</td>
+            <td data-label="Duty Type">
+              {{ dutySlip.duty_type === 'outstation' ? 'Outstation' : 'Regular' }}
+            </td>
+            <td data-label="Car">
+              {{ dutySlip.car_name }}
+            </td>
+            <td data-label="Total Hrs">
+              {{ formatTotalHrs(dutySlip) }}
+            </td>
+            <td data-label="Extra Hrs">
+              {{ dutySlip.extra_hrs }}
+            </td>
+            <td data-label="Total KMs">
+              {{ dutySlip.total_kms }}
+            </td>
+            <td data-label="Extra KMs">
+              {{ dutySlip.extra_kms }}
+            </td>
+            <td data-label="Driver Bhatta">
+              {{ symbol }}{{ dutySlip.driver_bhatta }}
+            </td>
+            <td data-label="Parking">
+              {{ symbol }}{{ dutySlip.parking }}
+            </td>
+            <td data-label="Amount">
+              {{ symbol }}{{ dutySlip.amount }}
+            </td>
           </tr>
           <tr v-if="!invoice.duty_slips?.length">
             <td colspan="10">
@@ -101,7 +119,9 @@
             <td colspan="9">
               Total
             </td>
-            <td>{{ currencySymbol }}{{ invoice.total }}</td>
+            <td data-label="Total">
+              {{ symbol }}{{ invoice.total }}
+            </td>
           </tr>
         </tfoot>
       </table>
@@ -115,14 +135,15 @@
 
 <script setup>
 import { computed } from 'vue'
-import { currencySymbol } from '../../../shared/stores/currency'
-import { formatSlipId } from '../../../shared/utils/formatId'
+import { documentSymbol } from '../../../shared/stores/currency'
 
 const props = defineProps({
   invoice: { type: Object, required: true },
   business: { type: Object, required: true },
   formatTotalHrs: { type: Function, required: true },
 })
+
+const symbol = computed(() => documentSymbol(props.business))
 
 const businessWords = computed(() => (props.business.name || '').split(/\s+/).filter(Boolean))
 const formatDate = value => (value ? value.slice(0, 10).split('-').reverse().join('/') : '')
@@ -277,6 +298,61 @@ const formatDate = value => (value ? value.slice(0, 10).split('-').reverse().joi
 
   .invoice-sheet__meta {
     justify-self: start;
+  }
+}
+
+/* Ten columns don't fit a narrow screen, so each duty slip reads as a block */
+.invoice-sheet__scroll {
+  container-type: inline-size;
+}
+
+@media screen {
+  @container (max-width: 600px) {
+    .invoice-sheet__table,
+    .invoice-sheet__table tbody,
+    .invoice-sheet__table tfoot,
+    .invoice-sheet__table tfoot tr {
+      display: block;
+    }
+
+    .invoice-sheet__table thead {
+      display: none;
+    }
+
+    .invoice-sheet__table tbody tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin-bottom: 0.75rem;
+      border: 1px solid #b7cbe0;
+    }
+
+    .invoice-sheet__table tbody td {
+      border: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .invoice-sheet__table td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      color: #1d5c99;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .invoice-sheet__table tfoot tr {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .invoice-sheet__table tfoot td {
+      border: 0;
+    }
+
+    /* The row already says Total beside the figure */
+    .invoice-sheet__table tfoot td[data-label]::before {
+      content: none;
+    }
   }
 }
 

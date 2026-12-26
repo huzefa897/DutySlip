@@ -1,6 +1,7 @@
 """Replace the business data with the contents of a JSON backup."""
 
 import base64
+import datetime
 import io
 import re
 
@@ -9,7 +10,9 @@ from django.db import connection, transaction
 from PIL import Image
 
 from api.models import (
+    AuditEntry,
     BusinessSettings,
+    BusinessSnapshot,
     Car,
     Company,
     CompanyRate,
@@ -17,6 +20,7 @@ from api.models import (
     Invoice,
     Guest,
 )
+from api.invoices.numbering import number_before_prefixes
 
 from .legacy import upgrade
 
@@ -24,6 +28,15 @@ GITHUB_FIELDS = ("github_token", "github_username", "github_repo")
 RASTER_DATA_URL = re.compile(
     r"data:image/(?:png|jpeg|gif|webp);base64,([A-Za-z0-9+/]+={0,2})"
 )
+
+
+def _earlier_number(row):
+    """For backups made before numbers were stored."""
+    created = str(row.get("created_at") or datetime.date.today())
+    return {
+        "serial": row["id"],
+        "number": number_before_prefixes(row["id"], int(created[:4])),
+    }
 
 
 def is_safe_logo(value):
@@ -60,8 +73,11 @@ def restore_backup(backup):
         Company,
         Car,
         BusinessSettings,
+        BusinessSnapshot,
+        AuditEntry,
     ):
-        model.objects.all().delete()
+        # Including soft-deleted rows: a restore replaces everything
+        getattr(model, "all_objects", model.objects).all().delete()
 
     for key, model in (
         ("companies", Company),
@@ -72,13 +88,26 @@ def restore_backup(backup):
         for row in backup.get(key, []):
             model.objects.create(**row)
 
+    for row in backup.get("business_snapshots", []):
+        logo = row.get("logo")
+        BusinessSnapshot.objects.create(
+            **{**row, "logo": logo if is_safe_logo(logo) else None}
+        )
+
+    for row in backup.get("audit_entries", []):
+        AuditEntry.objects.create(**row)
+
     duty_slip_rows = backup.get("duty_slips", [])
 
     for row in backup.get("invoices", []):
+        if not row.get("number"):
+            row = {**row, **_earlier_number(row)}
         invoice = Invoice.objects.create(**row)
         if row.get("created_at"):
             # create() overwrites auto_now_add fields
-            Invoice.objects.filter(pk=invoice.pk).update(created_at=row["created_at"])
+            Invoice.all_objects.filter(pk=invoice.pk).update(
+                created_at=row["created_at"]
+            )
 
     for row in duty_slip_rows:
         DutySlip.objects.create(**row)
@@ -98,9 +127,25 @@ def restore_backup(backup):
             merged["github_token"] = kept["github_token"]
         BusinessSettings.objects.create(**merged)
 
+    if "business_snapshots" not in backup:
+        # Made before details were stored: use the business being restored
+        business = BusinessSnapshot.current()
+        Invoice.all_objects.update(business=business)
+        DutySlip.all_objects.update(business=business)
+
     reset_sql = connection.ops.sequence_reset_sql(
         no_style(),
-        [Company, Guest, Car, CompanyRate, Invoice, DutySlip, BusinessSettings],
+        [
+            Company,
+            Guest,
+            Car,
+            CompanyRate,
+            Invoice,
+            DutySlip,
+            BusinessSettings,
+            BusinessSnapshot,
+            AuditEntry,
+        ],
     )
     with connection.cursor() as cursor:
         for statement in reset_sql:

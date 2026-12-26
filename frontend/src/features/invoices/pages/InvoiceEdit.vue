@@ -22,7 +22,7 @@
       v-if="source.invoice"
       class="section-label"
     >
-      Editing invoice {{ formatSlipId(source.invoice.id, source.invoice.created_at) }} · {{ source.invoice.guest_name }}
+      Editing invoice {{ source.invoice.number }} · {{ source.invoice.guest_name }}
       · Total {{ currencySymbol }}{{ source.invoice.total }}
     </p>
   </DutySlipTable>
@@ -35,7 +35,6 @@ import ActionBar from '../../../shared/components/ActionBar.vue'
 import DutySlipTable from '../../duty-slips/components/DutySlipTable.vue'
 import { useDutySlips } from '../../duty-slips/composables/useDutySlips'
 import { currencySymbol } from '../../../shared/stores/currency'
-import { formatSlipId } from '../../../shared/utils/formatId'
 
 const route = useRoute()
 const source = useDutySlips(String(route.params.id))

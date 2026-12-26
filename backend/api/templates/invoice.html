@@ -214,7 +214,7 @@
   <!-- Billed To -->
   <div class="billed-to">
     <p class="billed-label">Billed To</p>
-    <p class="billed-company">{{ invoice.company.name }}</p>
+    <p class="billed-company">{{ invoice.company_name }}</p>
     <p class="billed-guest">{{ invoice.guest_name }}</p>
   </div>
 
@@ -239,7 +239,7 @@
       <tr>
         <td>{{ duty_slip.date }}</td>
         <td>{{ duty_slip.duty_type|capfirst }}</td>
-        <td>{{ duty_slip.car.name }}</td>
+        <td>{{ duty_slip.car_name }}</td>
         <td class="col-hrs">{% if duty_slip.total_hrs %}{{ duty_slip.total_hrs }}{% else %}—{% endif %}</td>
         <td class="col-hrs">{{ duty_slip.extra_hrs }}</td>
         <td>{{ duty_slip.total_kms }}</td>

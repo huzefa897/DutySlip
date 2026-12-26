@@ -29,7 +29,7 @@
     <DutySlipSheet
       v-else
       :duty-slip="dutySlip"
-      :business="business"
+      :business="dutySlip.business_details || business"
     />
   </div>
 </template>

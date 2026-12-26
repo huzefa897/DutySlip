@@ -131,6 +131,21 @@
           </select>
         </div>
 
+        <div class="field">
+          <label class="label">Invoice Number Prefix</label>
+          <input
+            v-model="form.invoice_prefix"
+            name="invoice_prefix"
+            type="text"
+            maxlength="20"
+            class="input"
+          >
+          <p class="upload-hint">
+            New invoices are numbered {{ form.invoice_prefix }}001 onwards, carrying on from the last one.
+            Issued invoices keep their numbers.
+          </p>
+        </div>
+
         <div class="actions">
           <button
             type="submit"
@@ -142,16 +157,30 @@
         </div>
       </form>
     </section>
+
+    <ConfirmDialog
+      :visible="visible"
+      :title="title"
+      :message="message"
+      :confirm-label="confirmLabel"
+      :destructive="destructive"
+      @confirm="onConfirm"
+      @cancel="onCancel"
+    />
   </div>
 </template>
 
 <script setup>
+import ConfirmDialog from '../../../shared/components/ConfirmDialog.vue'
+import { useConfirm } from '../../../shared/composables/useConfirm'
 import ActionBar from '../../../shared/components/ActionBar.vue'
 import SkeletonList from '../../../shared/components/SkeletonList.vue'
 import { ref, onMounted } from 'vue'
 import { getSettings, updateSettings } from '../api'
 import { notify } from '../../../shared/stores/notification'
 import { setCurrency } from '../../../shared/stores/currency'
+
+const { visible, title, message, confirmLabel, destructive, askToSave, onConfirm, onCancel } = useConfirm()
 
 const loading     = ref(true)
 const submitting  = ref(false)
@@ -167,6 +196,7 @@ const form = ref({
   phone:    '',
   email:    '',
   currency: 'USD',
+  invoice_prefix: '',
 })
 
 function onLogoChange(e) {
@@ -177,6 +207,7 @@ function onLogoChange(e) {
 }
 
 async function submit() {
+  if (!await askToSave('Save settings', 'Save your business settings? Existing records keep the old details.')) return
   submitting.value = true
   try {
     const payload = new FormData()
@@ -186,6 +217,7 @@ async function submit() {
     payload.append('phone',    form.value.phone)
     payload.append('email',    form.value.email)
     payload.append('currency', form.value.currency)
+    payload.append('invoice_prefix', form.value.invoice_prefix)
     if (logoFile.value) payload.append('logo', logoFile.value)
 
     const res = await updateSettings(payload)
@@ -216,6 +248,7 @@ onMounted(async () => {
       phone:    res.data.phone    || '',
       email:    res.data.email    || '',
       currency: res.data.currency || 'USD',
+      invoice_prefix: res.data.invoice_prefix ?? '',
     }
     currentLogo.value = res.data.logo || ''
   } finally {

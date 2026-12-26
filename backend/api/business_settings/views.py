@@ -1,9 +1,11 @@
 import base64
 
+from django.db import transaction
 from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
+from api.audit.log import record
 from api.models import BusinessSettings
 
 from .serializers import BusinessSettingsSerializer
@@ -24,11 +26,13 @@ def business_settings(request):
 
     serializer = BusinessSettingsSerializer(settings_obj, data=data, partial=True)
     if serializer.is_valid():
-        obj = serializer.save()
-        if logo_file:
-            mime = logo_file.content_type or "image/png"
-            encoded = base64.b64encode(logo_file.read()).decode("utf-8")
-            obj.logo = f"data:{mime};base64,{encoded}"
-            obj.save(update_fields=["logo"])
+        with transaction.atomic():
+            obj = serializer.save()
+            if logo_file:
+                mime = logo_file.content_type or "image/png"
+                encoded = base64.b64encode(logo_file.read()).decode("utf-8")
+                obj.logo = f"data:{mime};base64,{encoded}"
+                obj.save(update_fields=["logo"])
+            record("updated", obj)
         return Response(BusinessSettingsSerializer(obj).data)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
