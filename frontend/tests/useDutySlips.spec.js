@@ -13,7 +13,7 @@ beforeEach(() => {
 describe('useDutySlips', () => {
   it('loads all slips with the cars and companies to filter by', async () => {
     api.get.mockImplementation(async url => ({
-      data: { '/trips/': [slip(1)], '/cars/': [{ id: 3 }], '/companies/': [{ id: 2 }] }[url],
+      data: { '/duty-slips/': [slip(1)], '/cars/': [{ id: 3 }], '/companies/': [{ id: 2 }] }[url],
     }))
     const source = useDutySlips()
 

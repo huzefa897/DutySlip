@@ -2,53 +2,53 @@
 
 from decimal import Decimal
 
-from api.billing.calculators import compute_trip
+from api.billing.calculators import compute_duty_slip
 from api.models import DutySlip
 
 
 def compute_invoice_total(invoice):
-    trips = DutySlip.objects.filter(invoice=invoice)
-    grand_total = sum((t.row_total for t in trips), Decimal("0"))
-    invoice.grand_total = grand_total
+    duty_slips = DutySlip.objects.filter(invoice=invoice)
+    total = sum((t.amount for t in duty_slips), Decimal("0"))
+    invoice.total = total
     invoice.save()
     return invoice
 
 
 def create_duty_slip(serializer):
-    trip = serializer.save()
-    if trip.party:
-        trip.party_name = trip.party.name
-    trip = compute_trip(trip)
-    trip.save()
-    if trip.invoice:
-        compute_invoice_total(trip.invoice)
-    return trip
+    duty_slip = serializer.save()
+    if duty_slip.guest:
+        duty_slip.guest_name = duty_slip.guest.name
+    duty_slip = compute_duty_slip(duty_slip)
+    duty_slip.save()
+    if duty_slip.invoice:
+        compute_invoice_total(duty_slip.invoice)
+    return duty_slip
 
 
 def update_duty_slip(serializer):
     """Save a validated change to an existing duty slip."""
-    trip = serializer.instance
-    old_invoice = trip.invoice
-    old_pricing = (trip.car_id, trip.company_id)
+    duty_slip = serializer.instance
+    old_invoice = duty_slip.invoice
+    old_pricing = (duty_slip.car_id, duty_slip.company_id)
 
-    trip = serializer.save()
-    if trip.party:
-        trip.party_name = trip.party.name
-    if (trip.car_id, trip.company_id) != old_pricing:
+    duty_slip = serializer.save()
+    if duty_slip.guest:
+        duty_slip.guest_name = duty_slip.guest.name
+    if (duty_slip.car_id, duty_slip.company_id) != old_pricing:
         # A different car or company means different rates
-        trip.base_rate = trip.extra_km_rate = trip.extra_hr_rate = None
-        trip.outstation_rate = 0
-    trip = compute_trip(trip)
-    trip.save()
-    if old_invoice and old_invoice != trip.invoice:
+        duty_slip.base_rate = duty_slip.extra_km_rate = duty_slip.extra_hr_rate = None
+        duty_slip.outstation_rate = 0
+    duty_slip = compute_duty_slip(duty_slip)
+    duty_slip.save()
+    if old_invoice and old_invoice != duty_slip.invoice:
         compute_invoice_total(old_invoice)
-    if trip.invoice:
-        compute_invoice_total(trip.invoice)
-    return trip
+    if duty_slip.invoice:
+        compute_invoice_total(duty_slip.invoice)
+    return duty_slip
 
 
-def delete_duty_slip(trip):
-    invoice = trip.invoice
-    trip.delete()
+def delete_duty_slip(duty_slip):
+    invoice = duty_slip.invoice
+    duty_slip.delete()
     if invoice:
         compute_invoice_total(invoice)

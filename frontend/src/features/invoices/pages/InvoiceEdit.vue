@@ -22,8 +22,8 @@
       v-if="source.invoice"
       class="section-label"
     >
-      Editing invoice {{ formatSlipId(source.invoice.id, source.invoice.created_at) }} · {{ source.invoice.party_name }}
-      · Total {{ currencySymbol }}{{ source.invoice.grand_total }}
+      Editing invoice {{ formatSlipId(source.invoice.id, source.invoice.created_at) }} · {{ source.invoice.guest_name }}
+      · Total {{ currencySymbol }}{{ source.invoice.total }}
     </p>
   </DutySlipTable>
 </template>

@@ -13,16 +13,16 @@ class CompanyContractTests(Base):
             },
         )
         self.assertEqual(len(self.client.get("/api/companies/").data), 2)
-        self.make_trip()
+        self.make_duty_slip()
         response = self.client.delete(url)
         self.assertEqual(response.status_code, 400)
         self.assertIn("used in existing records", response.data["error"])
 
     def test_both_guest_lists(self):
-        for path in ("parties", "invoice-parties"):
+        for path in ("guests", "invoice-guests"):
             url = f"/api/companies/{self.company.id}/{path}/"
             self.assertEqual(
-                self.client.get(url).data, [{"id": self.party.id, "name": "Guest"}]
+                self.client.get(url).data, [{"id": self.guest.id, "name": "Guest"}]
             )
             response = self.client.post(url, {"name": "Guest"}, format="json")
             self.assertEqual(response.status_code, 200)

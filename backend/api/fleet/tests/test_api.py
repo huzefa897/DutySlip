@@ -16,7 +16,7 @@ class CarContractTests(Base):
             },
         )
         self.assertEqual(len(self.client.get("/api/cars/").data), 1)
-        self.make_trip()
+        self.make_duty_slip()
         self.assertEqual(self.client.delete(url).status_code, 400)
 
     def test_create_update_invalid_and_missing(self):

@@ -43,14 +43,14 @@
       </dl>
     </header>
 
-    <div class="invoice-sheet__party">
+    <div class="invoice-sheet__guest">
       <p class="invoice-sheet__field">
         <span>Billed To</span>
-        <strong>{{ invoice.party_name }}</strong>
+        <strong>{{ invoice.company_name }}</strong>
       </p>
       <p class="invoice-sheet__field">
-        <span>Company</span>
-        <strong>{{ invoice.company_name }}</strong>
+        <span>Guest</span>
+        <strong>{{ invoice.guest_name }}</strong>
       </p>
     </div>
 
@@ -59,38 +59,38 @@
         <thead>
           <tr>
             <th>Date</th>
-            <th>Trip Type</th>
-            <th>Vehicle</th>
+            <th>Duty Type</th>
+            <th>Car</th>
             <th>Total Hrs</th>
             <th>Extra Hrs</th>
             <th>Total KMs</th>
             <th>Extra KMs</th>
-            <th>Bhatta</th>
+            <th>Driver Bhatta</th>
             <th>Parking</th>
             <th>Amount</th>
           </tr>
         </thead>
         <tbody>
           <tr
-            v-for="trip in invoice.trips"
-            :key="trip.id"
+            v-for="dutySlip in invoice.duty_slips"
+            :key="dutySlip.id"
           >
             <td>
-              <router-link :to="`/duty-slips/${trip.id}`">
-                {{ formatDate(trip.date) }}
+              <router-link :to="`/duty-slips/${dutySlip.id}`">
+                {{ formatDate(dutySlip.date) }}
               </router-link>
             </td>
-            <td>{{ trip.trip_type === 'outstation' ? 'Outstation' : 'Regular' }}</td>
-            <td>{{ trip.car_name }}</td>
-            <td>{{ formatTotalHrs(trip) }}</td>
-            <td>{{ trip.extra_hrs }}</td>
-            <td>{{ trip.total_kms }}</td>
-            <td>{{ trip.extra_kms }}</td>
-            <td>{{ currencySymbol }}{{ trip.driver_bhatta }}</td>
-            <td>{{ currencySymbol }}{{ trip.parking }}</td>
-            <td>{{ currencySymbol }}{{ trip.row_total }}</td>
+            <td>{{ dutySlip.duty_type === 'outstation' ? 'Outstation' : 'Regular' }}</td>
+            <td>{{ dutySlip.car_name }}</td>
+            <td>{{ formatTotalHrs(dutySlip) }}</td>
+            <td>{{ dutySlip.extra_hrs }}</td>
+            <td>{{ dutySlip.total_kms }}</td>
+            <td>{{ dutySlip.extra_kms }}</td>
+            <td>{{ currencySymbol }}{{ dutySlip.driver_bhatta }}</td>
+            <td>{{ currencySymbol }}{{ dutySlip.parking }}</td>
+            <td>{{ currencySymbol }}{{ dutySlip.amount }}</td>
           </tr>
-          <tr v-if="!invoice.trips?.length">
+          <tr v-if="!invoice.duty_slips?.length">
             <td colspan="10">
               No duty slips yet.
             </td>
@@ -99,9 +99,9 @@
         <tfoot>
           <tr>
             <td colspan="9">
-              Grand Total
+              Total
             </td>
-            <td>{{ currencySymbol }}{{ invoice.grand_total }}</td>
+            <td>{{ currencySymbol }}{{ invoice.total }}</td>
           </tr>
         </tfoot>
       </table>
@@ -208,7 +208,7 @@ const formatDate = value => (value ? value.slice(0, 10).split('-').reverse().joi
   font-weight: 700;
 }
 
-.invoice-sheet__party {
+.invoice-sheet__guest {
   margin: 1.25rem 0;
 }
 

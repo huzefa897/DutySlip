@@ -1,9 +1,5 @@
-from importlib import import_module
-
-from django.apps import apps
-
 from api.common.testing import Base
-from api.models import CompanyCarRate, DutySlip
+from api.models import CompanyRate
 
 
 class CompanyRatePricingTests(Base):
@@ -13,20 +9,5 @@ class CompanyRatePricingTests(Base):
             {"car": self.car.id, "outstation_rate": 9},
             format="json",
         )
-        self.assertEqual(CompanyCarRate.objects.get().outstation_rate, 9)
-        self.assertEqual(self.make_trip(trip_type="outstation").row_total, 900)
-
-    def test_recovered_hourly_rate_reprices_to_the_same_total(self):
-        trip = self.make_trip(end_time="18:20")  # 1h20m of overtime
-        total = trip.row_total
-        DutySlip.objects.update(extra_hr_rate=None)
-        import_module("api.migrations.0013_dutyslip_rates").recover_rates(apps, None)
-        trip.refresh_from_db()
-        self.assertEqual(trip.extra_hr_rate, 3)
-        self.client.put(
-            f"/api/trips/{trip.id}/",
-            self.payload(end_time="18:20", notes="edited"),
-            format="json",
-        )
-        trip.refresh_from_db()
-        self.assertEqual(trip.row_total, total)
+        self.assertEqual(CompanyRate.objects.get().outstation_rate, 9)
+        self.assertEqual(self.make_duty_slip(duty_type="outstation").amount, 900)

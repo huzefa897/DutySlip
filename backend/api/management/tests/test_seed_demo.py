@@ -8,21 +8,21 @@ from api.models import (
     BusinessSettings,
     Car,
     Company,
-    CompanyCarRate,
+    CompanyRate,
     DutySlip,
     Invoice,
-    Party,
+    Guest,
 )
-from api.billing.calculators import compute_trip
+from api.billing.calculators import compute_duty_slip
 
 
 class SeedDemoTests(TestCase):
     MODELS = (
         BusinessSettings,
         Company,
-        Party,
+        Guest,
         Car,
-        CompanyCarRate,
+        CompanyRate,
         Invoice,
         DutySlip,
     )
@@ -33,27 +33,27 @@ class SeedDemoTests(TestCase):
     def snapshot(self):
         return {m: list(m.objects.order_by("pk").values()) for m in self.MODELS}
 
-    def test_loads_priced_trips_and_invoices(self):
+    def test_loads_priced_duty_slips_and_invoices(self):
         self.seed()
         for model in self.MODELS:
             self.assertTrue(model.objects.exists(), model)
-        for trip_type in ("regular", "outstation"):
-            trips = DutySlip.objects.filter(trip_type=trip_type)
-            self.assertTrue(trips.filter(invoice__isnull=False).exists())
-            self.assertTrue(trips.filter(invoice__isnull=True).exists())
+        for duty_type in ("regular", "outstation"):
+            duty_slips = DutySlip.objects.filter(duty_type=duty_type)
+            self.assertTrue(duty_slips.filter(invoice__isnull=False).exists())
+            self.assertTrue(duty_slips.filter(invoice__isnull=True).exists())
 
         # Company override (275 base, 1.75/km) plus 35 extra km, 2.5h and parking
-        trip = DutySlip.objects.get(notes__contains="[demo:R02]")
-        self.assertEqual(trip.row_total, Decimal("401.25"))
-        for trip in DutySlip.objects.all():
-            stored = trip.row_total
-            self.assertEqual(compute_trip(trip).row_total, stored)
-            self.assertEqual(trip.company, trip.party.company)
+        duty_slip = DutySlip.objects.get(notes__contains="[demo:R02]")
+        self.assertEqual(duty_slip.amount, Decimal("401.25"))
+        for duty_slip in DutySlip.objects.all():
+            stored = duty_slip.amount
+            self.assertEqual(compute_duty_slip(duty_slip).amount, stored)
+            self.assertEqual(duty_slip.company, duty_slip.guest.company)
         for invoice in Invoice.objects.all():
-            trips = invoice.trips.all()
-            self.assertEqual(invoice.grand_total, sum(t.row_total for t in trips))
-            self.assertEqual({t.trip_type for t in trips}, {invoice.invoice_type})
-            self.assertEqual({t.company for t in trips}, {invoice.company})
+            duty_slips = invoice.duty_slips.all()
+            self.assertEqual(invoice.total, sum(t.amount for t in duty_slips))
+            self.assertEqual({t.duty_type for t in duty_slips}, {invoice.duty_type})
+            self.assertEqual({t.company for t in duty_slips}, {invoice.company})
 
     def test_running_again_changes_nothing(self):
         self.seed()
@@ -77,16 +77,16 @@ class SeedDemoTests(TestCase):
                 self.assertIn(row, after[model])
         self.assertEqual(BusinessSettings.objects.count(), 1)
         self.assertEqual(Car.objects.filter(name="Demo Van").count(), 1)
-        self.assertTrue(company.trips.exists())
+        self.assertTrue(company.duty_slips.exists())
 
-    def test_a_deleted_trip_comes_back_without_touching_its_invoice(self):
+    def test_a_deleted_duty_slip_comes_back_without_touching_its_invoice(self):
         self.seed()
-        trip = DutySlip.objects.get(notes__contains="[demo:R01]")
-        invoice = trip.invoice
-        trip.delete()
+        duty_slip = DutySlip.objects.get(notes__contains="[demo:R01]")
+        invoice = duty_slip.invoice
+        duty_slip.delete()
         invoices = list(Invoice.objects.values())
         self.seed()
         self.assertEqual(list(Invoice.objects.values()), invoices)
         restored = DutySlip.objects.get(notes__contains="[demo:R01]")
         self.assertIsNone(restored.invoice)
-        self.assertNotIn(restored, invoice.trips.all())
+        self.assertNotIn(restored, invoice.duty_slips.all())

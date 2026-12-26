@@ -11,7 +11,7 @@ from openpyxl.worksheet.page import PageMargins
 from api.common.money import amount_to_words
 
 
-def build_trips_sheet(ws, trips, biz, currency, report_title, report_date):
+def build_duty_slips_sheet(ws, duty_slips, biz, currency, report_title, report_date):
     LAST_COL = "K"
     N_COLS = 11
     DARK_FILL = PatternFill("solid", fgColor="1A1A2E")
@@ -107,7 +107,7 @@ def build_trips_sheet(ws, trips, biz, currency, report_title, report_date):
     set_merged("H9:K9", report_date, font=Font(size=10), align=RIGHT_AL)
     set_merged(
         "A10:K10",
-        "Trips exported from the current database state",
+        "Duty slips exported from the current database state",
         font=GRAY_FONT,
         align=LEFT_AL,
     )
@@ -117,16 +117,16 @@ def build_trips_sheet(ws, trips, biz, currency, report_title, report_date):
     TABLE_ROW = 12
     HEADERS = [
         "Date",
-        "Trip Type",
-        "Party",
+        "Duty Type",
+        "Guest",
         "Company",
         "Car",
         "Total KMs",
         "Extra Hrs",
-        "Bhatta",
+        "Driver Bhatta",
         "Parking",
         "Invoice",
-        "Row Total",
+        "Amount",
     ]
     for col, hdr in enumerate(HEADERS, start=1):
         cell = ws.cell(row=TABLE_ROW, column=col)
@@ -138,31 +138,37 @@ def build_trips_sheet(ws, trips, biz, currency, report_title, report_date):
     ws.row_dimensions[TABLE_ROW].height = 18
 
     data_row = TABLE_ROW + 1
-    for idx, trip in enumerate(trips):
+    for idx, duty_slip in enumerate(duty_slips):
         row_fill = STRIPE_FILL if idx % 2 == 1 else None
-        write_data_cell(data_row, 1, trip.date.strftime("%d/%m/%Y"), None, row_fill)
+        write_data_cell(
+            data_row, 1, duty_slip.date.strftime("%d/%m/%Y"), None, row_fill
+        )
         write_data_cell(
             data_row,
             2,
-            "Outstation Trip" if trip.trip_type == "outstation" else "Regular Trip",
+            "Outstation" if duty_slip.duty_type == "outstation" else "Regular",
             None,
             row_fill,
         )
-        write_data_cell(data_row, 3, trip.party_name, None, row_fill)
-        write_data_cell(data_row, 4, trip.company.name, None, row_fill)
-        write_data_cell(data_row, 5, trip.car.name, None, row_fill)
-        write_data_cell(data_row, 6, float(trip.total_kms), NUM_FMT, row_fill)
-        write_data_cell(data_row, 7, float(trip.extra_hrs), NUM_FMT, row_fill)
-        write_data_cell(data_row, 8, float(trip.driver_bhatta), CURRENCY_FMT, row_fill)
-        write_data_cell(data_row, 9, float(trip.parking), CURRENCY_FMT, row_fill)
+        write_data_cell(data_row, 3, duty_slip.guest_name, None, row_fill)
+        write_data_cell(data_row, 4, duty_slip.company.name, None, row_fill)
+        write_data_cell(data_row, 5, duty_slip.car.name, None, row_fill)
+        write_data_cell(data_row, 6, float(duty_slip.total_kms), NUM_FMT, row_fill)
+        write_data_cell(data_row, 7, float(duty_slip.extra_hrs), NUM_FMT, row_fill)
+        write_data_cell(
+            data_row, 8, float(duty_slip.driver_bhatta), CURRENCY_FMT, row_fill
+        )
+        write_data_cell(data_row, 9, float(duty_slip.parking), CURRENCY_FMT, row_fill)
         write_data_cell(
             data_row,
             10,
-            f"INV-{str(trip.invoice_id).zfill(3)}" if trip.invoice_id else "Unassigned",
+            f"INV-{str(duty_slip.invoice_id).zfill(3)}"
+            if duty_slip.invoice_id
+            else "Unassigned",
             None,
             row_fill,
         )
-        write_data_cell(data_row, 11, float(trip.row_total), CURRENCY_FMT, row_fill)
+        write_data_cell(data_row, 11, float(duty_slip.amount), CURRENCY_FMT, row_fill)
         ws.row_dimensions[data_row].height = 16
         data_row += 1
 
@@ -170,11 +176,11 @@ def build_trips_sheet(ws, trips, biz, currency, report_title, report_date):
     ws.row_dimensions[last_data_row + 1].height = 6
     total_row = last_data_row + 2
 
-    grand_total = sum((t.row_total for t in trips), Decimal("0"))
+    total = sum((t.amount for t in duty_slips), Decimal("0"))
 
     set_merged(
         f"A{total_row}:J{total_row}",
-        amount_to_words(grand_total),
+        amount_to_words(total),
         font=Font(italic=True, size=10),
         align=LEFT_AL,
     )
@@ -184,7 +190,7 @@ def build_trips_sheet(ws, trips, biz, currency, report_title, report_date):
     cell = ws.cell(row=total_row, column=11)
     cell.fill = WHITE_FILL
     cell.border = Border(left=m_side, right=m_side, top=m_side, bottom=m_side)
-    cell.value = f"Grand Total: {currency}{float(grand_total):,.2f}"
+    cell.value = f"Total: {currency}{float(total):,.2f}"
     cell.font = Font(bold=True, size=13)
     cell.alignment = RIGHT_AL
 

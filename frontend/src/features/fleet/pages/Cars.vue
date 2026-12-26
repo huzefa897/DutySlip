@@ -319,7 +319,7 @@ async function deleteCar(car) {
     cars.value = cars.value.filter(c => c.id !== car.id)
     notify(`"${car.name}" deleted.`)
   } catch (e) {
-    notify(e.response?.data?.error || 'Cannot delete — car is used in existing entries.', 'error')
+    notify(e.response?.data?.error || 'Cannot delete — car is used on duty slips.', 'error')
   }
 }
 

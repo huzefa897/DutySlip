@@ -1,7 +1,7 @@
 <template>
   <div class="page slip-page">
     <ActionBar
-      v-if="trip"
+      v-if="dutySlip"
       docked
     >
       <button
@@ -20,7 +20,7 @@
     />
 
     <p
-      v-else-if="!trip"
+      v-else-if="!dutySlip"
       class="empty-text"
     >
       This duty slip could not be loaded.
@@ -28,7 +28,7 @@
 
     <DutySlipSheet
       v-else
-      :trip="trip"
+      :duty-slip="dutySlip"
       :business="business"
     />
   </div>
@@ -46,7 +46,7 @@ import { useSlipPrintPage } from '../composables/useSlipPrintPage'
 
 useSlipPrintPage()
 const route = useRoute()
-const trip = ref(null)
+const dutySlip = ref(null)
 const business = ref({})
 const loading = ref(true)
 
@@ -56,14 +56,14 @@ function print() {
 
 onMounted(async () => {
   try {
-    const [tripRes, settingsRes] = await Promise.all([
+    const [dutySlipRes, settingsRes] = await Promise.all([
       getDutySlip(route.params.id),
       getSettings(),
     ])
-    trip.value = tripRes.data
+    dutySlip.value = dutySlipRes.data
     business.value = settingsRes.data || {}
   } catch {
-    trip.value = null
+    dutySlip.value = null
   } finally {
     loading.value = false
   }

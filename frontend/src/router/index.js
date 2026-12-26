@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import Home from '../features/dashboard/pages/Home.vue'
-import TripList from '../features/duty-slips/pages/TripList.vue'
-import CreateTrip from '../features/duty-slips/pages/CreateTrip.vue'
+import DutySlipList from '../features/duty-slips/pages/DutySlipList.vue'
+import CreateDutySlip from '../features/duty-slips/pages/CreateDutySlip.vue'
 import DutySlipView from '../features/duty-slips/pages/DutySlipView.vue'
 import InvoiceEdit from '../features/invoices/pages/InvoiceEdit.vue'
 import DutySlipPrint from '../features/duty-slips/pages/DutySlipPrint.vue'
@@ -16,8 +16,8 @@ import Companies from '../features/companies/pages/Companies.vue'
 
 const routes = [
   { path: '/',                      component: Home },
-  { path: '/duty-slips',            component: TripList },
-  { path: '/duty-slips/create',     component: CreateTrip },
+  { path: '/duty-slips',            component: DutySlipList },
+  { path: '/duty-slips/create',     component: CreateDutySlip },
   { path: '/duty-slips/print',      component: DutySlipPrint },
   { path: '/duty-slips/:id',        component: DutySlipView },
   { path: '/invoices',              component: InvoiceList },

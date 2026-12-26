@@ -80,9 +80,9 @@
       />
 
       <InvoiceItemsList
-        v-if="invoice.trips?.length"
+        v-if="invoice.duty_slips?.length"
         class="no-print"
-        :trips="invoice.trips"
+        :duty-slips="invoice.duty_slips"
         :business="bizSettings || {}"
       />
 
@@ -92,7 +92,7 @@
       >
         <div class="flex items-center justify-between mb-3">
           <h2 class="section-label">
-            Unassigned Duty Slips for {{ invoice.party_name }}
+            Unassigned Duty Slips for {{ invoice.guest_name }}
           </h2>
           <button
             :disabled="selected.length === 0"
@@ -103,22 +103,22 @@
           </button>
         </div>
         <p class="upload-hint mb-3">
-          Only {{ invoice.invoice_type }} duty slips are shown here so this invoice stays type-specific.
+          Only {{ invoice.duty_type }} duty slips are shown here so this invoice stays type-specific.
         </p>
         <div class="selection-list">
           <label
-            v-for="trip in paginatedUnassigned"
-            :key="trip.id"
+            v-for="dutySlip in paginatedUnassigned"
+            :key="dutySlip.id"
             class="selection-item"
           >
             <input
               v-model="selected"
               type="checkbox"
-              :value="trip.id"
+              :value="dutySlip.id"
               class="accent-[var(--ink)]"
             >
             <span class="data-table__muted">
-              {{ trip.date }} · {{ trip.car_name }} · {{ currencySymbol }}{{ trip.row_total }}
+              {{ dutySlip.date }} · {{ dutySlip.car_name }} · {{ currencySymbol }}{{ dutySlip.amount }}
             </span>
           </label>
         </div>
@@ -144,14 +144,14 @@
   </div>
 
   <!-- Modal -->
-  <TripFormModal
+  <DutySlipFormModal
     v-if="showModal"
-    :party-name="invoice?.party_name"
+    :guest-name="invoice?.guest_name"
     :company-id="invoice?.company"
     :invoice-id="invoice?.id"
-    :locked-trip-type="invoice?.invoice_type"
+    :locked-duty-type="invoice?.duty_type"
     @close="showModal = false"
-    @saved="onTripSaved"
+    @saved="onDutySlipSaved"
   />
 
   <ConfirmDialog
@@ -176,7 +176,7 @@ import { useRoute } from 'vue-router'
 import { listDutySlips } from '../../duty-slips/api'
 import { invoiceFileUrl, getInvoice, deleteInvoice as deleteInvoiceRequest, setInvoiceStatus, setPaymentStatus, assignDutySlips } from '../api'
 import { getSettings } from '../../settings/api'
-import TripFormModal from '../../duty-slips/components/TripFormModal.vue'
+import DutySlipFormModal from '../../duty-slips/components/DutySlipFormModal.vue'
 import InvoiceItemsList from '../components/InvoiceItemsList.vue'
 import InvoiceSheet from '../components/InvoiceSheet.vue'
 import { useSlipPrintPage } from '../../duty-slips/composables/useSlipPrintPage'
@@ -195,8 +195,8 @@ const { visible: confirmVisible, title: confirmTitle, message: confirmMessage,
 
 async function deleteInvoice() {
   const ok = await ask({
-    title: `Delete "${invoice.value.party_name}"`,
-    message: `This will permanently delete invoice ${formatSlipId(invoice.value.id, invoice.value.created_at)} and unassign all its trips. This cannot be undone.`,
+    title: `Delete "${invoice.value.guest_name}"`,
+    message: `This will permanently delete invoice ${formatSlipId(invoice.value.id, invoice.value.created_at)} and unassign all its duty slips. This cannot be undone.`,
     confirmLabel: 'Delete',
   })
   if (!ok) return
@@ -226,11 +226,11 @@ const bizSettings = ref(null)
 const downloadingPdf = ref(false)
 const downloadingExcel = ref(false)
 
-function formatTotalHrs(trip) {
-  if (!trip.start_time || !trip.end_time) return '—'
+function formatTotalHrs(dutySlip) {
+  if (!dutySlip.start_time || !dutySlip.end_time) return '—'
 
-  const [startHours, startMinutes = '0', startSeconds = '0'] = String(trip.start_time).split(':')
-  const [endHours, endMinutes = '0', endSeconds = '0'] = String(trip.end_time).split(':')
+  const [startHours, startMinutes = '0', startSeconds = '0'] = String(dutySlip.start_time).split(':')
+  const [endHours, endMinutes = '0', endSeconds = '0'] = String(dutySlip.end_time).split(':')
   const start = new Date(0, 0, 0, Number(startHours), Number(startMinutes), Number(startSeconds))
   const end = new Date(0, 0, 0, Number(endHours), Number(endMinutes), Number(endSeconds))
   if (end < start) end.setDate(end.getDate() + 1)
@@ -302,7 +302,7 @@ async function fetchInvoice() {
 async function fetchUnassigned() {
   const res = await listDutySlips()
   unassigned.value = res.data.filter(
-    t => !t.invoice && t.company === invoice.value.company && t.party_name === invoice.value.party_name && t.trip_type === invoice.value.invoice_type
+    t => !t.invoice && t.company === invoice.value.company && t.guest_name === invoice.value.guest_name && t.duty_type === invoice.value.duty_type
   )
 }
 
@@ -310,7 +310,7 @@ async function bulkAssign() {
   if (selected.value.length === 0) return
   try {
     await assignDutySlips(route.params.id, {
-      trip_ids: selected.value
+      duty_slip_ids: selected.value
     })
   } catch (e) {
     notify(e.response?.data?.error || 'Failed to assign duty slips.', 'error')
@@ -322,7 +322,7 @@ async function bulkAssign() {
   notify('Duty Slips assigned.')
 }
 
-async function onTripSaved() {
+async function onDutySlipSaved() {
   await fetchInvoice()
   await fetchUnassigned()
   notify('Duty Slip saved.')

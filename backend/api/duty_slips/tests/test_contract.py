@@ -8,9 +8,9 @@ FIELDS = {
     "invoice_created_at",
     "company",
     "company_name",
-    "party",
-    "party_name",
-    "trip_type",
+    "guest",
+    "guest_name",
+    "duty_type",
     "date",
     "car",
     "car_name",
@@ -29,34 +29,34 @@ FIELDS = {
     "outstation_rate",
     "driver_bhatta",
     "parking",
-    "row_total",
+    "amount",
     "notes",
 }
 
 
 class DutySlipContractTests(Base):
     def test_list_and_detail_fields(self):
-        duty_slip = self.make_trip()
-        (listed,) = self.client.get("/api/trips/").data
+        duty_slip = self.make_duty_slip()
+        (listed,) = self.client.get("/api/duty-slips/").data
         self.assertEqual(set(listed), FIELDS)
         self.assertEqual(
-            set(self.client.get(f"/api/trips/{duty_slip.id}/").data), FIELDS
+            set(self.client.get(f"/api/duty-slips/{duty_slip.id}/").data), FIELDS
         )
-        self.assertEqual(listed["row_total"], "140.00")
+        self.assertEqual(listed["amount"], "140.00")
 
     def test_a_duplicate_is_unassigned_and_priced_at_current_rates(self):
-        duty_slip = self.make_trip()
+        duty_slip = self.make_duty_slip()
         self.client.post(
             f"/api/companies/{self.company.id}/rates/",
             {"car": self.car.id, "base_rate": 200},
             format="json",
         )
-        response = self.client.post(f"/api/trips/{duty_slip.id}/duplicate/")
+        response = self.client.post(f"/api/duty-slips/{duty_slip.id}/duplicate/")
         self.assertEqual(response.status_code, 201)
         self.assertIsNone(response.data["invoice"])
-        self.assertEqual(response.data["row_total"], "240.00")
+        self.assertEqual(response.data["amount"], "240.00")
 
     def test_missing_duty_slip(self):
-        response = self.client.get("/api/trips/999/")
+        response = self.client.get("/api/duty-slips/999/")
         self.assertEqual(response.status_code, 404)
-        self.assertEqual(response.data, {"error": "Trip not found"})
+        self.assertEqual(response.data, {"error": "Duty slip not found"})

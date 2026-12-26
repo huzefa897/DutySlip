@@ -5,9 +5,9 @@ from django.test import SimpleTestCase
 
 OWNERS = {
     "Company": ("companies", "api_company"),
-    "Party": ("companies", "api_party"),
+    "Guest": ("companies", "api_guest"),
     "Car": ("fleet", "api_car"),
-    "CompanyCarRate": ("billing", "api_companycarrate"),
+    "CompanyRate": ("billing", "api_companyrate"),
     "DutySlip": ("duty_slips", "api_dutyslip"),
     "Invoice": ("invoices", "api_invoice"),
     "BusinessSettings": ("business_settings", "api_businesssettings"),

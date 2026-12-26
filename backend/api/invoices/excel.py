@@ -8,11 +8,11 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.worksheet.page import PageMargins
 
 from api.billing.calculators import display_hours
-from api.billing.rates import get_car_rates
+from api.billing.rates import resolve_effective_rates
 from api.common.money import amount_to_words
 
 
-def build_invoice_sheet(ws, invoice, trips, biz, currency, invoice_ref):
+def build_invoice_sheet(ws, invoice, duty_slips, biz, currency, invoice_ref):
     """Populate ws with the full invoice layout (header, table, totals, signature)."""
     LAST_COL = "M"
     N_COLS = 13
@@ -144,18 +144,18 @@ def build_invoice_sheet(ws, invoice, trips, biz, currency, invoice_ref):
     # ── Section 3: Guest Name Row (row 13) ───────────────────────
     set_merged(
         "A13:M13",
-        f"Guest Name: {invoice.party_name}",
+        f"Guest Name: {invoice.guest_name}",
         font=Font(bold=True, size=10),
         align=LEFT_AL,
     )
 
     ws.row_dimensions[14].height = 8
 
-    # ── Section 4: Trip Table ─────────────────────────────────────
+    # ── Section 4: Duty Slip Table ─────────────────────────────────────
     TABLE_ROW = 15
     HEADERS = [
         "Date",
-        "Car Name",
+        "Car",
         "Start KMs",
         "End KMs",
         "Total KMs",
@@ -166,7 +166,7 @@ def build_invoice_sheet(ws, invoice, trips, biz, currency, invoice_ref):
         "Driver Bhatta",
         "Basic Rate",
         "Parking",
-        "Total Amount",
+        "Amount",
     ]
     for col, hdr in enumerate(HEADERS, start=1):
         cell = ws.cell(row=TABLE_ROW, column=col)
@@ -178,30 +178,34 @@ def build_invoice_sheet(ws, invoice, trips, biz, currency, invoice_ref):
     ws.row_dimensions[TABLE_ROW].height = 18
 
     data_row = TABLE_ROW + 1
-    for idx, trip in enumerate(trips):
-        base_rate = trip.base_rate
+    for idx, duty_slip in enumerate(duty_slips):
+        base_rate = duty_slip.base_rate
         if base_rate is None:
-            base_rate = get_car_rates(trip)[0]
-        total_hrs = display_hours(trip)
+            base_rate = resolve_effective_rates(duty_slip)[0]
+        total_hrs = display_hours(duty_slip)
         row_fill = STRIPE_FILL if idx % 2 == 1 else None
 
-        write_data_cell(data_row, 1, trip.date.strftime("%d/%m/%Y"), None, row_fill)
-        write_data_cell(data_row, 2, trip.car.name, None, row_fill)
-        write_data_cell(data_row, 3, float(trip.start_kms), NUM_FMT, row_fill)
-        write_data_cell(data_row, 4, float(trip.end_kms), NUM_FMT, row_fill)
-        write_data_cell(data_row, 5, float(trip.total_kms), NUM_FMT, row_fill)
-        write_data_cell(data_row, 6, float(trip.extra_kms), NUM_FMT, row_fill)
+        write_data_cell(
+            data_row, 1, duty_slip.date.strftime("%d/%m/%Y"), None, row_fill
+        )
+        write_data_cell(data_row, 2, duty_slip.car.name, None, row_fill)
+        write_data_cell(data_row, 3, float(duty_slip.start_kms), NUM_FMT, row_fill)
+        write_data_cell(data_row, 4, float(duty_slip.end_kms), NUM_FMT, row_fill)
+        write_data_cell(data_row, 5, float(duty_slip.total_kms), NUM_FMT, row_fill)
+        write_data_cell(data_row, 6, float(duty_slip.extra_kms), NUM_FMT, row_fill)
         write_data_cell(data_row, 7, float(total_hrs), NUM_FMT, row_fill)
         write_data_cell(
-            data_row, 8, float(trip.extra_hrs_amount), CURRENCY_FMT, row_fill
+            data_row, 8, float(duty_slip.extra_hrs_amount), CURRENCY_FMT, row_fill
         )
         write_data_cell(
-            data_row, 9, float(trip.extra_kms_amount), CURRENCY_FMT, row_fill
+            data_row, 9, float(duty_slip.extra_kms_amount), CURRENCY_FMT, row_fill
         )
-        write_data_cell(data_row, 10, float(trip.driver_bhatta), CURRENCY_FMT, row_fill)
+        write_data_cell(
+            data_row, 10, float(duty_slip.driver_bhatta), CURRENCY_FMT, row_fill
+        )
         write_data_cell(data_row, 11, float(base_rate), CURRENCY_FMT, row_fill)
-        write_data_cell(data_row, 12, float(trip.parking), CURRENCY_FMT, row_fill)
-        write_data_cell(data_row, 13, float(trip.row_total), CURRENCY_FMT, row_fill)
+        write_data_cell(data_row, 12, float(duty_slip.parking), CURRENCY_FMT, row_fill)
+        write_data_cell(data_row, 13, float(duty_slip.amount), CURRENCY_FMT, row_fill)
         ws.row_dimensions[data_row].height = 16
         data_row += 1
 
@@ -213,7 +217,7 @@ def build_invoice_sheet(ws, invoice, trips, biz, currency, invoice_ref):
 
     set_merged(
         f"A{total_row}:F{total_row}",
-        amount_to_words(invoice.grand_total),
+        amount_to_words(invoice.total),
         font=Font(italic=True, size=10),
         align=LEFT_AL,
     )
@@ -231,7 +235,7 @@ def build_invoice_sheet(ws, invoice, trips, biz, currency, invoice_ref):
         )
     ws.merge_cells(f"H{total_row}:{LAST_COL}{total_row}")
     gt_cell = ws[f"H{total_row}"]
-    gt_cell.value = f"Grand Total: {currency}{float(invoice.grand_total):,.2f}"
+    gt_cell.value = f"Total: {currency}{float(invoice.total):,.2f}"
     gt_cell.font = Font(bold=True, size=13)
     gt_cell.alignment = RIGHT_AL
 

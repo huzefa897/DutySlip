@@ -5,9 +5,9 @@ from api.models import Invoice
 
 
 class InvoiceSerializer(serializers.ModelSerializer):
-    trips = DutySlipSerializer(many=True, read_only=True)
+    duty_slips = DutySlipSerializer(many=True, read_only=True)
     company_name = serializers.CharField(source="company.name", read_only=True)
-    party_name = serializers.CharField(read_only=True)
+    guest_name = serializers.CharField(read_only=True)
 
     class Meta:
         model = Invoice
@@ -15,13 +15,13 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "id",
             "company",
             "company_name",
-            "party",
-            "party_name",
-            "invoice_type",
+            "guest",
+            "guest_name",
+            "duty_type",
             "status",
             "payment_status",
-            "grand_total",
+            "total",
             "created_at",
-            "trips",
+            "duty_slips",
         ]
-        read_only_fields = ["grand_total", "created_at", "party_name", "company_name"]
+        read_only_fields = ["total", "created_at", "guest_name", "company_name"]

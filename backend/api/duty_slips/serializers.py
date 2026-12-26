@@ -19,7 +19,7 @@ class DutySlipSerializer(serializers.ModelSerializer):
             "extra_kms_amount",
             "extra_hrs",
             "extra_hrs_amount",
-            "row_total",
+            "amount",
             "base_rate",
             "extra_km_rate",
             "extra_hr_rate",
@@ -32,7 +32,7 @@ class DutySlipSerializer(serializers.ModelSerializer):
                 return attrs[name]
             return getattr(self.instance, name) if self.instance else default
 
-        trip_type = value("trip_type", "regular")
+        duty_type = value("duty_type", "regular")
         invoice = value("invoice")
         company = value("company")
         old_invoice = self.instance.invoice if self.instance else None
@@ -43,18 +43,18 @@ class DutySlipSerializer(serializers.ModelSerializer):
                 {"end_kms": "End KMs cannot be less than start KMs."}
             )
 
-        if trip_type == "regular":
+        if duty_type == "regular":
             missing = {
-                name: "Required for a regular trip."
+                name: "Required for regular duty."
                 for name in ("start_time", "end_time")
                 if value(name) is None
             }
             if missing:
                 raise serializers.ValidationError(missing)
 
-        if invoice and invoice.invoice_type != trip_type:
+        if invoice and invoice.duty_type != duty_type:
             raise serializers.ValidationError(
-                {"invoice": "Trip type must match the invoice type."}
+                {"invoice": "Duty type must match the invoice duty type."}
             )
 
         moved = invoice != old_invoice

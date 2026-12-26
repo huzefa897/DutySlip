@@ -1,17 +1,17 @@
 """Effective rates: company rate over standard rate, field by field."""
 
 from api.common.testing import Base
-from api.models import CompanyCarRate, DutySlip
-from api.billing.rates import get_car_rates
+from api.models import CompanyRate, DutySlip
+from api.billing.rates import resolve_effective_rates
 
 
 class EffectiveRateTests(Base):
     def rates(self, company=None):
         duty_slip = DutySlip(company=company or self.company, car=self.car)
-        return get_car_rates(duty_slip)
+        return resolve_effective_rates(duty_slip)
 
     def company_rate(self, **fields):
-        CompanyCarRate.objects.create(company=self.company, car=self.car, **fields)
+        CompanyRate.objects.create(company=self.company, car=self.car, **fields)
 
     def test_standard_rates_apply_without_a_company_rate(self):
         self.assertEqual(self.rates(), (100, 2, 3, 5))

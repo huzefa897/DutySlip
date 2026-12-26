@@ -10,10 +10,10 @@ One Django app, `api`, split into packages.
 
 | Package | Owns | Endpoints under `/api/` |
 |---|---|---|
-| `companies` | Company, Party (guest) | `companies/`, `parties/`, `invoice-parties/` |
+| `companies` | Company, Guest | `companies/`, `guests/`, `invoice-guests/` |
 | `fleet` | Car | `cars/` |
-| `billing` | CompanyCarRate, rates, charges | `companies/<id>/rates/` |
-| `duty_slips` | DutySlip, its changes, invoice totals, report | `trips/` |
+| `billing` | CompanyRate, rates, charges | `companies/<id>/rates/` |
+| `duty_slips` | DutySlip, its changes, invoice totals, report | `duty-slips/` |
 | `invoices` | Invoice, PDF, Excel, reference number | `invoices/` |
 | `backups` | export, restore, GitHub | `backup/`, `restore/` |
 | `business_settings` | BusinessSettings | `settings/` |
@@ -41,7 +41,7 @@ every package ──> common          (common imports no package)
 | Term | Where |
 |---|---|
 | Standard Rate | fields on `Car` |
-| Company Rate | `CompanyCarRate`; each field optional, `0` counts |
+| Company Rate | `CompanyRate`; each field optional, `0` counts |
 | Effective Rate | `billing/rates.py`: Company Rate over Standard Rate |
 | Stored rate | fields on `DutySlip`; always wins for that slip |
 
@@ -52,14 +52,15 @@ other place should resolve rates or price a slip, and the frontend doesn't.
 
 ### Backups
 
-JSON, `version` 1.0. `export.py` builds it, `restore.py` replaces all data in
+JSON, `version` 2.0. `export.py` builds it, `restore.py` replaces all data in
 one transaction, `github.py` holds every GitHub request. Old files must keep
-restoring: `restore.py` imports rate recovery from migration 0013.
+restoring: `legacy.py` translates version 1.0, and
+`tests/backup_v1.json` is a frozen 1.0 file that must never be updated.
 
 ### Models and migrations
 
-- Keep the `api` app label and class names: they fix table names, content types
-  and permissions.
+- Keep the `api` app label. Class names fix table names, so renaming a model or
+  field needs a rename migration and a translation in `backups/legacy.py`.
 - Never edit, rename or delete an existing migration.
 - After any model change run `makemigrations --check` and migrate a fresh
   database.

@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import api from '../src/shared/api/client'
 import InvoiceEdit from '../src/features/invoices/pages/InvoiceEdit.vue'
-import TripList from '../src/features/duty-slips/pages/TripList.vue'
+import DutySlipList from '../src/features/duty-slips/pages/DutySlipList.vue'
 import { invoice, mountAt, slip } from './helpers'
 
 vi.mock('../src/shared/api/client', () => ({ default: { get: vi.fn(), delete: vi.fn() } }))
@@ -14,7 +14,7 @@ beforeEach(() => {
   api.delete.mockResolvedValue({})
   api.get.mockImplementation(async (url) => ({
     data: {
-      '/trips/': slips,
+      '/duty-slips/': slips,
       '/cars/': [{ id: 3, name: 'Camry' }],
       '/companies/': [{ id: 2, name: 'Acme' }],
       '/invoices/4/edit/': { invoice, duty_slips: slips },
@@ -32,24 +32,24 @@ async function deleteFirst(wrapper) {
 
 describe('Duty Slips page', () => {
   it('lists every slip with its invoice and all filters', async () => {
-    const { wrapper } = await mountAt(TripList, '/duty-slips')
+    const { wrapper } = await mountAt(DutySlipList, '/duty-slips')
 
     expect(rows(wrapper)).toHaveLength(2)
     expect(wrapper.find('thead').text()).toContain('Invoice')
     expect(wrapper.text()).toContain('All Companies')
-    expect(wrapper.text()).toContain('All Trip Types')
+    expect(wrapper.text()).toContain('All Duty Types')
   })
 
-  it('filters by party name', async () => {
-    const { wrapper } = await mountAt(TripList, '/duty-slips')
+  it('filters by guest name', async () => {
+    const { wrapper } = await mountAt(DutySlipList, '/duty-slips')
 
-    await wrapper.find('input[placeholder="Search party name..."]').setValue('guest 2')
+    await wrapper.find('input[placeholder="Search guest name..."]').setValue('guest 2')
 
     expect(rows(wrapper)).toHaveLength(1)
   })
 
   it('offers bulk actions once a slip is ticked', async () => {
-    const { wrapper } = await mountAt(TripList, '/duty-slips')
+    const { wrapper } = await mountAt(DutySlipList, '/duty-slips')
     expect(wrapper.find('.selection-bar').exists()).toBe(false)
 
     await rows(wrapper)[0].find('input[type="checkbox"]').setValue(true)
@@ -58,7 +58,7 @@ describe('Duty Slips page', () => {
   })
 
   it('opens the slip when its row is clicked', async () => {
-    const { wrapper, router } = await mountAt(TripList, '/duty-slips')
+    const { wrapper, router } = await mountAt(DutySlipList, '/duty-slips')
 
     await rows(wrapper)[0].findAll('td')[1].trigger('click')
     await flushPromises()
@@ -66,12 +66,12 @@ describe('Duty Slips page', () => {
     expect(router.currentRoute.value.path).toBe('/duty-slips/1')
   })
 
-  it('deletes through the trips endpoint', async () => {
-    const { wrapper } = await mountAt(TripList, '/duty-slips')
+  it('deletes through the dutySlips endpoint', async () => {
+    const { wrapper } = await mountAt(DutySlipList, '/duty-slips')
 
     await deleteFirst(wrapper)
 
-    expect(api.delete).toHaveBeenCalledWith('/trips/1/')
+    expect(api.delete).toHaveBeenCalledWith('/duty-slips/1/')
   })
 })
 
@@ -90,7 +90,7 @@ describe('Invoice edit page', () => {
 
     expect(wrapper.find('thead').text()).not.toContain('Invoice')
     expect(wrapper.text()).not.toContain('All Companies')
-    expect(wrapper.text()).not.toContain('All Trip Types')
+    expect(wrapper.text()).not.toContain('All Duty Types')
     expect(wrapper.text()).toContain('200.00')
   })
 
@@ -109,9 +109,9 @@ describe('Invoice edit page', () => {
 
     await rows(wrapper)[0].findAll('td')[1].trigger('click')
 
-    const form = wrapper.findComponent({ name: 'TripFormModal' })
+    const form = wrapper.findComponent({ name: 'DutySlipFormModal' })
     expect(form.props()).toMatchObject({
-      saveUrl: '/invoices/4/edit/1/', invoiceId: 4, companyId: 2, lockedTripType: 'regular',
+      saveUrl: '/invoices/4/edit/1/', invoiceId: 4, companyId: 2, lockedDutyType: 'regular',
     })
   })
 

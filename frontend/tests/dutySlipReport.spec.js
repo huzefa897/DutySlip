@@ -4,7 +4,7 @@ import { slip } from './helpers'
 
 describe('duty slip report', () => {
   const html = buildDutySlipReport({
-    trips: [slip(1, { party_name: '<b>Ann</b>' })],
+    dutySlips: [slip(1, { guest_name: '<b>Ann</b>' })],
     total: '100.00', currency: '$', title: 'Duty Slips Report', date: 'today', filters: '',
   })
 

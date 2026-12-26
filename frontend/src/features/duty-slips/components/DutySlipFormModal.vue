@@ -8,7 +8,7 @@
         <div class="modal-header">
           <div>
             <h2 class="modal-title">
-              {{ props.trip ? 'Edit Duty Slip' : 'New Duty Slip' }}
+              {{ props.dutySlip ? 'Edit Duty Slip' : 'New Duty Slip' }}
             </h2>
             <p class="page-header__subtitle mt-1">
               Step {{ currentStep }} of 2 · {{ currentStep === 1 ? 'Basics' : 'Charges & Notes' }}
@@ -55,15 +55,15 @@
           <template v-if="currentStep === 1">
             <div class="modal-form-grid">
               <div class="field">
-                <label class="label">Party Name</label>
+                <label class="label">Guest Name</label>
                 <AutocompleteInput
-                  v-model="selectedPartyName"
-                  :suggestions="partySuggestions"
-                  :readonly="!!props.partyName"
-                  :allow-add="!props.partyName && !!form.company"
-                  :placeholder="form.company ? 'Search or add party name...' : 'Select company first...'"
+                  v-model="selectedGuestName"
+                  :suggestions="guestSuggestions"
+                  :readonly="!!props.guestName"
+                  :allow-add="!props.guestName && !!form.company"
+                  :placeholder="form.company ? 'Search or add guest name...' : 'Select company first...'"
                   required
-                  @add="addParty"
+                  @add="addGuest"
                 />
               </div>
 
@@ -102,29 +102,29 @@
               </div>
 
               <div class="field">
-                <label class="label">Duty Slip Type</label>
+                <label class="label">Duty Type</label>
                 <p
-                  v-if="lockedTripType"
+                  v-if="lockedDutyType"
                   class="upload-hint mb-2"
                 >
-                  This invoice only accepts {{ lockedTripType === 'outstation' ? 'outstation' : 'regular' }} duty slip types.
+                  This invoice only accepts {{ lockedDutyType === 'outstation' ? 'outstation' : 'regular' }} duty types.
                 </p>
                 <div class="toggle-group">
                   <button
                     type="button"
                     class="toggle-btn"
-                    :class="{ 'toggle-btn--regular': form.trip_type === 'regular' }"
-                    :disabled="!!lockedTripType"
-                    @click="form.trip_type = 'regular'"
+                    :class="{ 'toggle-btn--regular': form.duty_type === 'regular' }"
+                    :disabled="!!lockedDutyType"
+                    @click="form.duty_type = 'regular'"
                   >
                     Regular
                   </button>
                   <button
                     type="button"
                     class="toggle-btn"
-                    :class="{ 'toggle-btn--outstation': form.trip_type === 'outstation' }"
-                    :disabled="!!lockedTripType"
-                    @click="form.trip_type = 'outstation'"
+                    :class="{ 'toggle-btn--outstation': form.duty_type === 'outstation' }"
+                    :disabled="!!lockedDutyType"
+                    @click="form.duty_type = 'outstation'"
                   >
                     Outstation
                   </button>
@@ -199,7 +199,7 @@
             </div>
 
             <div
-              v-if="form.trip_type === 'regular'"
+              v-if="form.duty_type === 'regular'"
               class="grid grid-cols-2 gap-3"
             >
               <div class="field">
@@ -207,7 +207,7 @@
                 <input
                   v-model="form.start_time"
                   type="time"
-                  :required="form.trip_type === 'regular'"
+                  :required="form.duty_type === 'regular'"
                   class="field-control"
                 >
               </div>
@@ -216,14 +216,14 @@
                 <input
                   v-model="form.end_time"
                   type="time"
-                  :required="form.trip_type === 'regular'"
+                  :required="form.duty_type === 'regular'"
                   class="field-control"
                 >
               </div>
             </div>
 
             <div
-              v-if="form.trip_type === 'outstation' && rateOverride?.outstation_rate"
+              v-if="form.duty_type === 'outstation' && rateOverride?.outstation_rate"
               class="summary-card mt-2"
             >
               <div class="text-sm text-[var(--info)]">
@@ -260,10 +260,10 @@
             <div class="summary-grid !grid-cols-2">
               <div class="summary-card">
                 <p class="summary-card__label">
-                  Duty Slip Type
+                  Duty Type
                 </p>
                 <p class="summary-card__value">
-                  {{ form.trip_type === 'outstation' ? 'Outstation' : 'Regular' }}
+                  {{ form.duty_type === 'outstation' ? 'Outstation' : 'Regular' }}
                 </p>
               </div>
               <div class="summary-card">
@@ -317,7 +317,7 @@
               :disabled="submitting"
               class="btn-primary"
             >
-              {{ submitting ? 'Saving...' : props.trip ? 'Save Changes' : 'Save Duty Slip' }}
+              {{ submitting ? 'Saving...' : props.dutySlip ? 'Save Changes' : 'Save Duty Slip' }}
             </button>
             <button
               type="button"
@@ -344,11 +344,11 @@ import { currencySymbol } from '../../../shared/stores/currency'
 import AutocompleteInput from '../../../shared/components/AutoCompleteInput.vue'
 
 const props = defineProps({
-    partyName: String,
+    guestName: String,
     companyId: Number,
     invoiceId: Number,
-    lockedTripType: String,
-    trip: Object,
+    lockedDutyType: String,
+    dutySlip: Object,
     // Where to save an existing slip; defaults to the duty slip endpoint
     saveUrl: String,
 })
@@ -363,19 +363,19 @@ const rateOverride = ref(null)
 const currentStep = ref(1)
 
 const form = ref({
-    party: props.trip?.party || '',
-    party_name: props.trip?.party_name || props.partyName || '',
-    company: props.trip?.company || props.companyId || '',
-    date: props.trip?.date || '',
-    car: props.trip?.car || '',
-    start_kms: props.trip?.start_kms || '',
-    end_kms: props.trip?.end_kms || '',
-    start_time: props.trip?.start_time || '',
-    end_time: props.trip?.end_time || '',
-    driver_bhatta: props.trip?.driver_bhatta || '0',
-    parking: props.trip?.parking || '0',
-    trip_type: props.lockedTripType || props.trip?.trip_type || 'regular',
-    notes: props.trip?.notes || '',
+    guest: props.dutySlip?.guest || '',
+    guest_name: props.dutySlip?.guest_name || props.guestName || '',
+    company: props.dutySlip?.company || props.companyId || '',
+    date: props.dutySlip?.date || '',
+    car: props.dutySlip?.car || '',
+    start_kms: props.dutySlip?.start_kms || '',
+    end_kms: props.dutySlip?.end_kms || '',
+    start_time: props.dutySlip?.start_time || '',
+    end_time: props.dutySlip?.end_time || '',
+    driver_bhatta: props.dutySlip?.driver_bhatta || '0',
+    parking: props.dutySlip?.parking || '0',
+    duty_type: props.lockedDutyType || props.dutySlip?.duty_type || 'regular',
+    notes: props.dutySlip?.notes || '',
 })
 
 watch(
@@ -394,74 +394,74 @@ watch(
 )
 
 watch(
-    () => props.lockedTripType,
+    () => props.lockedDutyType,
     (lockedType) => {
         if (lockedType) {
-            form.value.trip_type = lockedType
+            form.value.duty_type = lockedType
         }
     },
     { immediate: true }
 )
-const partyOptions = ref([])
-const selectedPartyName = ref(props.trip?.party_name || props.partyName || '')
-const partySuggestions = computed(() => partyOptions.value.map(p => p.name))
+const guestOptions = ref([])
+const selectedGuestName = ref(props.dutySlip?.guest_name || props.guestName || '')
+const guestSuggestions = computed(() => guestOptions.value.map(p => p.name))
 
-watch(selectedPartyName, (name) => {
-    const found = partyOptions.value.find(p => p.name === name)
-    form.value.party = found?.id || ''
-    form.value.party_name = name
+watch(selectedGuestName, (name) => {
+    const found = guestOptions.value.find(p => p.name === name)
+    form.value.guest = found?.id || ''
+    form.value.guest_name = name
 })
 
 const canGoNext = computed(() =>
   Boolean(
-    form.value.party &&
+    form.value.guest &&
     form.value.company &&
     form.value.date &&
     form.value.car &&
     form.value.start_kms !== '' &&
     form.value.end_kms !== '' &&
-    (form.value.trip_type === 'outstation' || (form.value.start_time && form.value.end_time))
+    (form.value.duty_type === 'outstation' || (form.value.start_time && form.value.end_time))
   )
 )
 
 watch(
     () => form.value.company,
     async (companyId) => {
-        if (!props.partyName) {
-            selectedPartyName.value = ''
-            form.value.party = ''
-            form.value.party_name = ''
+        if (!props.guestName) {
+            selectedGuestName.value = ''
+            form.value.guest = ''
+            form.value.guest_name = ''
         }
-        partyOptions.value = []
+        guestOptions.value = []
         if (!companyId) return
         try {
             const res = await listGuests(companyId)
-            partyOptions.value = res.data
-            // pre-select if party name was provided (from props)
-            const initialName = props.trip?.party_name || props.partyName || ''
+            guestOptions.value = res.data
+            // pre-select if guest name was provided (from props)
+            const initialName = props.dutySlip?.guest_name || props.guestName || ''
             if (initialName) {
                 const found = res.data.find(p => p.name === initialName)
                 if (found) {
-                    selectedPartyName.value = found.name
-                    form.value.party = found.id
+                    selectedGuestName.value = found.name
+                    form.value.guest = found.id
                 }
             }
         } catch {
-            partyOptions.value = []
+            guestOptions.value = []
         }
     },
     { immediate: true }
 )
 
-async function addParty(name) {
+async function addGuest(name) {
     try {
         const res = await createGuest(form.value.company, { name })
-        partyOptions.value = [...partyOptions.value, res.data].sort((a, b) => a.name.localeCompare(b.name))
-        selectedPartyName.value = res.data.name
-        form.value.party = res.data.id
-        form.value.party_name = res.data.name
+        guestOptions.value = [...guestOptions.value, res.data].sort((a, b) => a.name.localeCompare(b.name))
+        selectedGuestName.value = res.data.name
+        form.value.guest = res.data.id
+        form.value.guest_name = res.data.name
     } catch {
-        error.value = 'Failed to add party.'
+        error.value = 'Failed to add guest.'
     }
 }
 
@@ -475,12 +475,12 @@ async function submit() {
     submitting.value = true
     error.value = ''
     try {
-        if (props.lockedTripType) {
-            form.value.trip_type = props.lockedTripType
+        if (props.lockedDutyType) {
+            form.value.duty_type = props.lockedDutyType
         }
         let res
-        if (props.trip) {
-            res = await saveDutySlip(props.saveUrl || dutySlipUrl(props.trip.id), form.value)
+        if (props.dutySlip) {
+            res = await saveDutySlip(props.saveUrl || dutySlipUrl(props.dutySlip.id), form.value)
         } else {
             const payload = { ...form.value }
             if (props.invoiceId) payload.invoice = props.invoiceId
@@ -508,10 +508,10 @@ onMounted(async () => {
         cars.value = carsRes.data
         companies.value = companiesRes.data
 
-        if (props.trip?.company && props.trip?.car) {
+        if (props.dutySlip?.company && props.dutySlip?.car) {
             try {
-                const res = await listCompanyRates(props.trip.company)
-                const match = res.data.find(r => r.car === props.trip.car)
+                const res = await listCompanyRates(props.dutySlip.company)
+                const match = res.data.find(r => r.car === props.dutySlip.car)
                 rateOverride.value = match || null
             } catch {
                 rateOverride.value = null

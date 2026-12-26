@@ -2,7 +2,7 @@
 
 from rest_framework.test import APITestCase
 
-from api.models import Car, Company, DutySlip, Party
+from api.models import Car, Company, DutySlip, Guest
 
 PNG_LOGO = (
     "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAA"
@@ -21,13 +21,13 @@ class Base(APITestCase):
             extra_hr_rate=3,
             outstation_rate=5,
         )
-        self.party = Party.objects.create(company=self.company, name="Guest")
+        self.guest = Guest.objects.create(company=self.company, name="Guest")
 
     def payload(self, **extra):
         return {
             "company": self.company.id,
-            "party": self.party.id,
-            "party_name": "Guest",
+            "guest": self.guest.id,
+            "guest_name": "Guest",
             "date": "2025-06-01",
             "car": self.car.id,
             "start_kms": 0,
@@ -37,7 +37,7 @@ class Base(APITestCase):
             **extra,
         }
 
-    def make_trip(self, **extra):
-        res = self.client.post("/api/trips/", self.payload(**extra), format="json")
+    def make_duty_slip(self, **extra):
+        res = self.client.post("/api/duty-slips/", self.payload(**extra), format="json")
         self.assertEqual(res.status_code, 201, res.data)
         return DutySlip.objects.get(pk=res.data["id"])

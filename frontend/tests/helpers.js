@@ -4,15 +4,15 @@ import { defineComponent, h } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 export const slip = (id, extra = {}) => ({
-  id, date: `2026-04-0${id}`, party_name: `Guest ${id}`, party: 1,
-  company: 2, company_name: 'Acme', car: 3, car_name: 'Camry', trip_type: 'regular',
-  total_kms: 10, extra_hrs: 0, row_total: '100.00', driver_bhatta: '0', parking: '0',
+  id, date: `2026-04-0${id}`, guest_name: `Guest ${id}`, guest: 1,
+  company: 2, company_name: 'Acme', car: 3, car_name: 'Camry', duty_type: 'regular',
+  total_kms: 10, extra_hrs: 0, amount: '100.00', driver_bhatta: '0', parking: '0',
   invoice: 4, invoice_created_at: '2026-04-30T00:00:00Z', ...extra,
 })
 
 export const invoice = {
-  id: 4, party_name: 'Guest 1', company: 2, invoice_type: 'regular',
-  grand_total: '200.00', created_at: '2026-04-30T00:00:00Z',
+  id: 4, guest_name: 'Guest 1', company: 2, duty_type: 'regular',
+  total: '200.00', created_at: '2026-04-30T00:00:00Z',
 }
 
 // Stand-ins for the parts that open in popovers or call the server themselves
@@ -32,11 +32,11 @@ export const stubs = {
     setup: (props, { emit }) => () =>
       props.visible ? h('button', { class: 'confirm', onClick: () => emit('confirm') }) : null,
   }),
-  TripFormModal: defineComponent({
-    name: 'TripFormModal',
-    props: ['trip', 'partyName', 'companyId', 'invoiceId', 'lockedTripType', 'saveUrl'],
+  DutySlipFormModal: defineComponent({
+    name: 'DutySlipFormModal',
+    props: ['dutySlip', 'guestName', 'companyId', 'invoiceId', 'lockedDutyType', 'saveUrl'],
     emits: ['close', 'saved'],
-    setup: () => () => h('div', { class: 'trip-form' }),
+    setup: () => () => h('div', { class: 'duty-slip-form' }),
   }),
 }
 

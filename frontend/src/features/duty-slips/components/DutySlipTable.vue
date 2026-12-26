@@ -1,7 +1,7 @@
 <template>
   <div
     class="page"
-    :class="{ 'page--selection-active': selectedTripIds.length > 0 }"
+    :class="{ 'page--selection-active': selectedDutySlipIds.length > 0 }"
   >
     <div class="no-print">
       <slot />
@@ -9,9 +9,9 @@
       <section class="section-card">
         <div class="filters-grid">
           <input
-            v-model="filters.party_name"
+            v-model="filters.guest_name"
             type="text"
-            placeholder="Search party name..."
+            placeholder="Search guest name..."
             class="input"
           >
           <select
@@ -48,11 +48,11 @@
             </select>
             <select
               v-if="!forInvoice"
-              v-model="filters.trip_type"
+              v-model="filters.duty_type"
               class="input"
             >
               <option value="">
-                All Trip Types
+                All Duty Types
               </option>
               <option value="regular">
                 Regular
@@ -78,14 +78,14 @@
 
         <div class="filter-summary">
           <p class="filter-count">
-            Showing {{ filteredTrips.length }} of {{ trips.length }} duty slips
-            <span v-if="selectedTripIds.length">
-              · {{ selectedTripIds.length }} selected
+            Showing {{ filteredDutySlips.length }} of {{ dutySlips.length }} duty slips
+            <span v-if="selectedDutySlipIds.length">
+              · {{ selectedDutySlipIds.length }} selected
             </span>
           </p>
           <div class="quick-actions-row">
             <button
-              v-if="selectedTripIds.length"
+              v-if="selectedDutySlipIds.length"
               class="clear-filters"
               @click="clearSelection"
             >
@@ -116,14 +116,14 @@
       </p>
 
       <p
-        v-else-if="forInvoice && !trips.length"
+        v-else-if="forInvoice && !dutySlips.length"
         class="empty-text"
       >
         This invoice has no duty slips.
       </p>
 
       <p
-        v-else-if="filteredTrips.length === 0"
+        v-else-if="filteredDutySlips.length === 0"
         class="empty-text"
       >
         No duty slips match your filters.
@@ -144,8 +144,8 @@
                       class="sr-only"
                       aria-label="Select all duty slips on this page"
                       :checked="allVisibleSelected"
-                      :disabled="paginatedTrips.length === 0"
-                      @change="toggleVisibleTrips($event.target.checked)"
+                      :disabled="paginatedDutySlips.length === 0"
+                      @change="toggleVisibleDutySlips($event.target.checked)"
                     >
                     <span
                       class="slip-checkbox"
@@ -154,12 +154,12 @@
                   </label>
                 </th>
                 <th>Date</th>
-                <th>Party</th>
+                <th>Guest</th>
                 <th>Company</th>
                 <th>Car</th>
                 <th>KMs</th>
                 <th>Extra Hrs</th>
-                <th>Row Total</th>
+                <th>Amount</th>
                 <th v-if="!forInvoice">
                   Invoice
                 </th>
@@ -170,61 +170,61 @@
             </thead>
             <tbody>
               <tr
-                v-for="trip in paginatedTrips"
-                :key="trip.id"
+                v-for="dutySlip in paginatedDutySlips"
+                :key="dutySlip.id"
                 class="entry-row entry-row--link"
-                :class="{ 'entry-row--selected': selectedTripIds.includes(trip.id) }"
-                @click="openSlip($event, trip)"
+                :class="{ 'entry-row--selected': selectedDutySlipIds.includes(dutySlip.id) }"
+                @click="openSlip($event, dutySlip)"
               >
                 <td>
                   <label class="entry-select">
                     <input
-                      v-model="selectedTripIds"
+                      v-model="selectedDutySlipIds"
                       type="checkbox"
                       class="sr-only"
-                      :value="trip.id"
+                      :value="dutySlip.id"
                     >
                     <span
                       class="slip-checkbox"
-                      :class="{ 'slip-checkbox--checked': selectedTripIds.includes(trip.id) }"
+                      :class="{ 'slip-checkbox--checked': selectedDutySlipIds.includes(dutySlip.id) }"
                     />
                   </label>
                 </td>
                 <td class="data-table__numeric data-table__muted">
-                  {{ trip.date }}
+                  {{ dutySlip.date }}
                 </td>
                 <td>
                   <template v-if="forInvoice">
-                    {{ trip.party_name }}
+                    {{ dutySlip.guest_name }}
                   </template>
                   <router-link
                     v-else
-                    :to="`/duty-slips/${trip.id}`"
+                    :to="`/duty-slips/${dutySlip.id}`"
                   >
-                    {{ trip.party_name }}
+                    {{ dutySlip.guest_name }}
                   </router-link>
                 </td>
                 <td class="data-table__muted">
-                  {{ trip.company_name }}
+                  {{ dutySlip.company_name }}
                 </td>
                 <td class="data-table__muted">
-                  {{ trip.car_name }}
+                  {{ dutySlip.car_name }}
                 </td>
                 <td class="data-table__numeric data-table__muted">
-                  {{ trip.total_kms }}
+                  {{ dutySlip.total_kms }}
                 </td>
                 <td class="data-table__numeric data-table__muted">
-                  {{ trip.extra_hrs }}h extra
+                  {{ dutySlip.extra_hrs }}h extra
                 </td>
                 <td class="data-table__numeric data-table__accent">
-                  {{ currencySymbol }}{{ trip.row_total }}
+                  {{ currencySymbol }}{{ dutySlip.amount }}
                 </td>
                 <td v-if="!forInvoice">
                   <span
-                    v-if="trip.invoice"
+                    v-if="dutySlip.invoice"
                     class="status-badge status-badge--paid"
                   >
-                    INV-{{ formatSlipId(trip.invoice, trip.invoice_created_at) }}
+                    INV-{{ formatSlipId(dutySlip.invoice, dutySlip.invoice_created_at) }}
                   </span>
                   <span
                     v-else
@@ -235,9 +235,9 @@
                   <div class="data-table__actions-group data-table__actions-group--compact">
                     <RowActionMenu
                       :show-view="!forInvoice"
-                      @view="router.push(`/duty-slips/${trip.id}`)"
-                      @edit="editTrip(trip)"
-                      @delete="deleteTrip(trip.id)"
+                      @view="router.push(`/duty-slips/${dutySlip.id}`)"
+                      @edit="editDutySlip(dutySlip)"
+                      @delete="deleteDutySlip(dutySlip.id)"
                     />
                   </div>
                 </td>
@@ -248,7 +248,7 @@
 
         <PaginationBar
           :page="currentPage"
-          :total="filteredTrips.length"
+          :total="filteredDutySlips.length"
           :page-start="pageStart"
           :page-end="pageEnd"
           @update:page="goToPage"
@@ -259,11 +259,11 @@
     <!-- Teleported for the same reason as ActionBar: it must stay fixed to the window -->
     <Teleport to="body">
       <div
-        v-if="selectedTripIds.length > 0"
+        v-if="selectedDutySlipIds.length > 0"
         class="selection-bar no-print"
       >
         <span class="selection-bar__count">
-          {{ selectedTripIds.length }} selected
+          {{ selectedDutySlipIds.length }} selected
         </span>
         <div class="selection-bar__actions">
           <button
@@ -281,7 +281,7 @@
           <button
             class="btn-secondary"
             :disabled="downloadingExcel"
-            @click="downloadTripsExcel"
+            @click="downloadDutySlipsExcel"
           >
             {{ downloadingExcel ? 'Preparing Excel...' : 'Export Excel' }}
           </button>
@@ -301,15 +301,15 @@
       </div>
     </Teleport>
 
-    <div class="print-only trips-print">
+    <div class="print-only duty-slips-print">
       <div class="print-header">
         <div>
-          <h1>{{ selectedTripIds.length ? 'Selected Duty Slips Report' : 'Duty Slips Report' }}</h1>
+          <h1>{{ selectedDutySlipIds.length ? 'Selected Duty Slips Report' : 'Duty Slips Report' }}</h1>
           <p>{{ printDate }}</p>
         </div>
         <div class="print-summary">
-          <p>{{ tripsToPrint.length }} duty slips</p>
-          <p>Total: {{ currencySymbol }}{{ tripsToPrintTotal }}</p>
+          <p>{{ dutySlipsToPrint.length }} duty slips</p>
+          <p>Total: {{ currencySymbol }}{{ dutySlipsToPrintTotal }}</p>
         </div>
       </div>
 
@@ -325,33 +325,33 @@
           <tr>
             <th>Date</th>
             <th>Type</th>
-            <th>Party</th>
+            <th>Guest</th>
             <th>Company</th>
             <th>Car</th>
             <th>Total KMs</th>
             <th>Extra Hrs</th>
-            <th>Bhatta</th>
+            <th>Driver Bhatta</th>
             <th>Parking</th>
             <th>Invoice</th>
-            <th>Row Total</th>
+            <th>Amount</th>
           </tr>
         </thead>
         <tbody>
           <tr
-            v-for="trip in tripsToPrint"
-            :key="trip.id"
+            v-for="dutySlip in dutySlipsToPrint"
+            :key="dutySlip.id"
           >
-            <td>{{ trip.date }}</td>
-            <td>{{ formatTripType(trip.trip_type) }}</td>
-            <td>{{ trip.party_name }}</td>
-            <td>{{ trip.company_name }}</td>
-            <td>{{ trip.car_name }}</td>
-            <td>{{ trip.total_kms }}</td>
-            <td>{{ trip.extra_hrs }}</td>
-            <td>{{ currencySymbol }}{{ trip.driver_bhatta }}</td>
-            <td>{{ currencySymbol }}{{ trip.parking }}</td>
-            <td>{{ trip.invoice ? formatSlipId(trip.invoice, trip.invoice_created_at) : 'Unassigned' }}</td>
-            <td>{{ currencySymbol }}{{ trip.row_total }}</td>
+            <td>{{ dutySlip.date }}</td>
+            <td>{{ formatDutyType(dutySlip.duty_type) }}</td>
+            <td>{{ dutySlip.guest_name }}</td>
+            <td>{{ dutySlip.company_name }}</td>
+            <td>{{ dutySlip.car_name }}</td>
+            <td>{{ dutySlip.total_kms }}</td>
+            <td>{{ dutySlip.extra_hrs }}</td>
+            <td>{{ currencySymbol }}{{ dutySlip.driver_bhatta }}</td>
+            <td>{{ currencySymbol }}{{ dutySlip.parking }}</td>
+            <td>{{ dutySlip.invoice ? formatSlipId(dutySlip.invoice, dutySlip.invoice_created_at) : 'Unassigned' }}</td>
+            <td>{{ currencySymbol }}{{ dutySlip.amount }}</td>
           </tr>
         </tbody>
         <tfoot>
@@ -360,10 +360,10 @@
               colspan="10"
               class="print-total-label"
             >
-              GRAND TOTAL
+              TOTAL
             </td>
             <td class="print-total-value">
-              {{ currencySymbol }}{{ tripsToPrintTotal }}
+              {{ currencySymbol }}{{ dutySlipsToPrintTotal }}
             </td>
           </tr>
         </tfoot>
@@ -371,12 +371,12 @@
     </div>
 
     <div class="no-print">
-      <TripFormModal
+      <DutySlipFormModal
         v-if="showModal"
-        :trip="editingTrip"
+        :duty-slip="editingDutySlip"
         v-bind="invoiceFormProps"
-        @close="showModal = false; editingTrip = null"
-        @saved="onTripSaved"
+        @close="showModal = false; editingDutySlip = null"
+        @saved="onDutySlipSaved"
       />
       <ConfirmDialog
         :visible="confirmVisible"
@@ -398,63 +398,63 @@ import { exportDutySlips } from '../api'
 import { currencySymbol } from '../../../shared/stores/currency'
 import { notify } from '../../../shared/stores/notification'
 import { formatSlipId } from '../../../shared/utils/formatId'
-import { buildDutySlipReport, formatTripType } from '../dutySlipReport'
+import { buildDutySlipReport, formatDutyType } from '../dutySlipReport'
 import { useConfirm } from '../../../shared/composables/useConfirm'
 import { usePagination } from '../../../shared/composables/usePagination'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog.vue'
 import PaginationBar from '../../../shared/components/PaginationBar.vue'
 import RowActionMenu from '../../../shared/components/RowActionMenu.vue'
 import SkeletonList from '../../../shared/components/SkeletonList.vue'
-import TripFormModal from './TripFormModal.vue'
+import DutySlipFormModal from './DutySlipFormModal.vue'
 
 const props = defineProps({
   // Where the slips come from: see useDutySlips
   source: { type: Object, required: true },
 })
 
-const selectedTripIds = defineModel('selected', { type: Array, default: () => [] })
+const selectedDutySlipIds = defineModel('selected', { type: Array, default: () => [] })
 
 const { visible: confirmVisible, title: confirmTitle, message: confirmMessage,
   confirmLabel, destructive, ask, onConfirm, onCancel } = useConfirm()
 
 const forInvoice = computed(() => Boolean(props.source.invoiceId))
-const trips = computed(() => props.source.slips)
+const dutySlips = computed(() => props.source.slips)
 const cars = computed(() => props.source.cars)
 const companies = computed(() => props.source.companies)
 const router = useRouter()
 
 // A click anywhere on the row opens the slip, except on its own controls
-function openSlip(event, trip) {
+function openSlip(event, dutySlip) {
   if (event.target.closest('a, button, label, input, .row-menu-trigger')) return
-  if (forInvoice.value) editTrip(trip)
-  else router.push(`/duty-slips/${trip.id}`)
+  if (forInvoice.value) editDutySlip(dutySlip)
+  else router.push(`/duty-slips/${dutySlip.id}`)
 }
 const showModal = ref(false)
-const editingTrip = ref(null)
+const editingDutySlip = ref(null)
 const downloadingExcel = ref(false)
 
-function editTrip(trip) {
-  editingTrip.value = trip
+function editDutySlip(dutySlip) {
+  editingDutySlip.value = dutySlip
   showModal.value = true
 }
 
 const invoiceFormProps = computed(() => {
   const { invoice, saveUrl } = props.source
-  if (!invoice || !editingTrip.value) return {}
+  if (!invoice || !editingDutySlip.value) return {}
   return {
-    partyName: invoice.party_name,
+    guestName: invoice.guest_name,
     companyId: invoice.company,
     invoiceId: invoice.id,
-    lockedTripType: invoice.invoice_type,
-    saveUrl: saveUrl(editingTrip.value),
+    lockedDutyType: invoice.duty_type,
+    saveUrl: saveUrl(editingDutySlip.value),
   }
 })
 
 const filters = ref({
-  party_name: '',
+  guest_name: '',
   company: '',
   car: '',
-  trip_type: '',
+  duty_type: '',
   date_from: '',
   date_to: '',
 })
@@ -463,16 +463,16 @@ const isFiltered = computed(() =>
   Object.values(filters.value).some(v => v !== '')
 )
 
-const filteredTrips = computed(() => {
-  return trips.value.filter(t => {
-    if (filters.value.party_name &&
-      !t.party_name.toLowerCase().includes(filters.value.party_name.toLowerCase()))
+const filteredDutySlips = computed(() => {
+  return dutySlips.value.filter(t => {
+    if (filters.value.guest_name &&
+      !t.guest_name.toLowerCase().includes(filters.value.guest_name.toLowerCase()))
       return false
     if (filters.value.company && String(t.company) !== String(filters.value.company))
       return false
     if (filters.value.car && String(t.car) !== String(filters.value.car))
       return false
-    if (filters.value.trip_type && String(t.trip_type) !== String(filters.value.trip_type))
+    if (filters.value.duty_type && String(t.duty_type) !== String(filters.value.duty_type))
       return false
     if (filters.value.date_from && t.date < filters.value.date_from)
       return false
@@ -482,24 +482,24 @@ const filteredTrips = computed(() => {
   })
 })
 
-const selectedTrips = computed(() => {
-  const selected = new Set(selectedTripIds.value.map(id => String(id)))
-  return trips.value.filter(t => selected.has(String(t.id)))
+const selectedDutySlips = computed(() => {
+  const selected = new Set(selectedDutySlipIds.value.map(id => String(id)))
+  return dutySlips.value.filter(t => selected.has(String(t.id)))
 })
 
-const tripsToPrint = computed(() =>
-  selectedTrips.value.length ? selectedTrips.value : filteredTrips.value
+const dutySlipsToPrint = computed(() =>
+  selectedDutySlips.value.length ? selectedDutySlips.value : filteredDutySlips.value
 )
 
-const tripsToPrintTotal = computed(() =>
-  tripsToPrint.value
-    .reduce((sum, t) => sum + parseFloat(t.row_total || 0), 0)
+const dutySlipsToPrintTotal = computed(() =>
+  dutySlipsToPrint.value
+    .reduce((sum, t) => sum + parseFloat(t.amount || 0), 0)
     .toFixed(2)
 )
 
 const allVisibleSelected = computed(() =>
-  paginatedTrips.value.length > 0 &&
-  paginatedTrips.value.every(t => selectedTripIds.value.includes(t.id))
+  paginatedDutySlips.value.length > 0 &&
+  paginatedDutySlips.value.every(t => selectedDutySlipIds.value.includes(t.id))
 )
 
 const printDate = computed(() =>
@@ -512,7 +512,7 @@ const printDate = computed(() =>
 
 const printFilterSummary = computed(() => {
   const parts = []
-  if (filters.value.party_name) parts.push(`Party: ${filters.value.party_name}`)
+  if (filters.value.guest_name) parts.push(`Guest: ${filters.value.guest_name}`)
   if (filters.value.company) {
     const company = companies.value.find(c => String(c.id) === String(filters.value.company))
     parts.push(`Company: ${company?.name || filters.value.company}`)
@@ -521,14 +521,14 @@ const printFilterSummary = computed(() => {
     const car = cars.value.find(c => String(c.id) === String(filters.value.car))
     parts.push(`Car: ${car?.name || filters.value.car}`)
   }
-  if (filters.value.trip_type) parts.push(`Type: ${formatTripType(filters.value.trip_type)}`)
+  if (filters.value.duty_type) parts.push(`Type: ${formatDutyType(filters.value.duty_type)}`)
   if (filters.value.date_from) parts.push(`From: ${filters.value.date_from}`)
   if (filters.value.date_to) parts.push(`To: ${filters.value.date_to}`)
   return parts.join(' | ')
 })
 
 function printSlips() {
-  const ids = tripsToPrint.value.map(t => t.id).join(',')
+  const ids = dutySlipsToPrint.value.map(t => t.id).join(',')
   router.push({ path: '/duty-slips/print', query: { ids } })
 }
 
@@ -541,10 +541,10 @@ function printReport() {
 
   printWindow.document.open()
   printWindow.document.write(buildDutySlipReport({
-    trips: tripsToPrint.value,
-    total: tripsToPrintTotal.value,
+    dutySlips: dutySlipsToPrint.value,
+    total: dutySlipsToPrintTotal.value,
     currency: currencySymbol.value,
-    title: selectedTripIds.value.length ? 'Selected Duty Slips Report' : 'Duty Slips Report',
+    title: selectedDutySlipIds.value.length ? 'Selected Duty Slips Report' : 'Duty Slips Report',
     date: printDate.value,
     filters: printFilterSummary.value,
   }))
@@ -555,17 +555,17 @@ function printReport() {
   }
 }
 
-async function downloadTripsExcel() {
+async function downloadDutySlipsExcel() {
   downloadingExcel.value = true
   try {
     const params = {}
-    if (selectedTripIds.value.length > 0) {
-      params.ids = selectedTripIds.value.join(',')
+    if (selectedDutySlipIds.value.length > 0) {
+      params.ids = selectedDutySlipIds.value.join(',')
     } else {
-      if (filters.value.party_name) params.party_name = filters.value.party_name
+      if (filters.value.guest_name) params.guest_name = filters.value.guest_name
       if (filters.value.company) params.company = filters.value.company
       if (filters.value.car) params.car = filters.value.car
-      if (filters.value.trip_type) params.trip_type = filters.value.trip_type
+      if (filters.value.duty_type) params.duty_type = filters.value.duty_type
       if (filters.value.date_from) params.date_from = filters.value.date_from
       if (filters.value.date_to) params.date_to = filters.value.date_to
     }
@@ -577,8 +577,8 @@ async function downloadTripsExcel() {
     const blobUrl = window.URL.createObjectURL(response.data)
     const link = document.createElement('a')
     link.href = blobUrl
-    const suffix = selectedTripIds.value.length > 0 ? 'selected' : 'filtered'
-    link.download = `trips-export-${suffix}-${new Date().toISOString().slice(0, 10).replaceAll('-', '')}.xlsx`
+    const suffix = selectedDutySlipIds.value.length > 0 ? 'selected' : 'filtered'
+    link.download = `duty-slips-export-${suffix}-${new Date().toISOString().slice(0, 10).replaceAll('-', '')}.xlsx`
     document.body.appendChild(link)
     link.click()
     link.remove()
@@ -592,40 +592,40 @@ async function downloadTripsExcel() {
 }
 
 function selectAll() {
-  selectedTripIds.value = filteredTrips.value.map(t => t.id)
+  selectedDutySlipIds.value = filteredDutySlips.value.map(t => t.id)
 }
 
 function clearSelection() {
-  selectedTripIds.value = []
+  selectedDutySlipIds.value = []
 }
 
-function toggleVisibleTrips(checked) {
-  const visibleIds = paginatedTrips.value.map(t => t.id)
+function toggleVisibleDutySlips(checked) {
+  const visibleIds = paginatedDutySlips.value.map(t => t.id)
   if (checked) {
-    selectedTripIds.value = Array.from(new Set([...selectedTripIds.value, ...visibleIds]))
+    selectedDutySlipIds.value = Array.from(new Set([...selectedDutySlipIds.value, ...visibleIds]))
   } else {
-    selectedTripIds.value = selectedTripIds.value.filter(id => !visibleIds.includes(id))
+    selectedDutySlipIds.value = selectedDutySlipIds.value.filter(id => !visibleIds.includes(id))
   }
 }
 
 function clearFilters() {
-  filters.value = { party_name: '', company: '', car: '', trip_type: '', date_from: '', date_to: '' }
+  filters.value = { guest_name: '', company: '', car: '', duty_type: '', date_from: '', date_to: '' }
 }
 const {
-  paginated: paginatedTrips,
+  paginated: paginatedDutySlips,
   currentPage,
   pageStart,
   pageEnd,
   goToPage,
-} = usePagination(filteredTrips)
+} = usePagination(filteredDutySlips)
 
 // Slips that are gone cannot stay ticked
-watch(trips, (list) => {
-  const remaining = selectedTripIds.value.filter(id => list.some(t => t.id === id))
-  if (remaining.length !== selectedTripIds.value.length) selectedTripIds.value = remaining
+watch(dutySlips, (list) => {
+  const remaining = selectedDutySlipIds.value.filter(id => list.some(t => t.id === id))
+  if (remaining.length !== selectedDutySlipIds.value.length) selectedDutySlipIds.value = remaining
 })
 
-async function deleteTrip(id) {
+async function deleteDutySlip(id) {
   const ok = await ask({
     title: 'Delete Duty Slip',
     message: 'Are you sure you want to delete this duty slip? This cannot be undone.',
@@ -636,7 +636,7 @@ async function deleteTrip(id) {
   else notify('Failed to delete duty slip.', 'error')
 }
 
-async function onTripSaved() {
+async function onDutySlipSaved() {
   await props.source.load()
   notify('Duty Slip updated successfully.')
 }
@@ -649,7 +649,7 @@ onMounted(() => props.source.load())
   display: none;
 }
 
-.trips-print {
+.duty-slips-print {
   color: #111;
   font-family: Arial, sans-serif;
 }

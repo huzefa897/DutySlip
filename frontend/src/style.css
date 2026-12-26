@@ -52,8 +52,8 @@
   --light-badge-final-text: #553f9e;
   --light-badge-draft: #ebe7de;
   --light-badge-draft-text: #55524a;
-  --light-badge-trip: #fff1bf;
-  --light-badge-trip-text: #6f5200;
+  --light-badge-duty-slip: #fff1bf;
+  --light-badge-duty-slip-text: #6f5200;
 
   --dark-bg-start: var(--light-bg-start);
   --dark-bg-end: var(--light-bg-end);
@@ -101,8 +101,8 @@
   --dark-badge-final-text: var(--light-badge-final-text);
   --dark-badge-draft: var(--light-badge-draft);
   --dark-badge-draft-text: var(--light-badge-draft-text);
-  --dark-badge-trip: var(--light-badge-trip);
-  --dark-badge-trip-text: var(--light-badge-trip-text);
+  --dark-badge-duty-slip: var(--light-badge-duty-slip);
+  --dark-badge-duty-slip-text: var(--light-badge-duty-slip-text);
 }
 
 :root {
@@ -153,8 +153,8 @@
   --badge-final-text: var(--light-badge-final-text);
   --badge-draft: var(--light-badge-draft);
   --badge-draft-text: var(--light-badge-draft-text);
-  --badge-trip: var(--light-badge-trip);
-  --badge-trip-text: var(--light-badge-trip-text);
+  --badge-duty-slip: var(--light-badge-duty-slip);
+  --badge-duty-slip-text: var(--light-badge-duty-slip-text);
   /* Soft glows behind the glass, so there is something to see through it */
   --app-bg:
     radial-gradient(circle at 88% 8%, var(--accent), transparent 38%),
@@ -222,8 +222,8 @@
     --badge-final-text: var(--dark-badge-final-text);
     --badge-draft: var(--dark-badge-draft);
     --badge-draft-text: var(--dark-badge-draft-text);
-    --badge-trip: var(--dark-badge-trip);
-    --badge-trip-text: var(--dark-badge-trip-text);
+    --badge-duty-slip: var(--dark-badge-duty-slip);
+    --badge-duty-slip-text: var(--dark-badge-duty-slip-text);
   }
 }
 
@@ -1290,7 +1290,7 @@
   }
 
   .card-name,
-  .slip-party,
+  .slip-guest,
   .card-title {
     margin-top: 0.2rem;
     color: var(--text-primary);
@@ -1402,8 +1402,8 @@
   }
 
   .outstation-badge {
-    background: var(--badge-trip);
-    color: var(--badge-trip-text);
+    background: var(--badge-duty-slip);
+    color: var(--badge-duty-slip-text);
   }
 
   .status--assigned {

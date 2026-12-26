@@ -1,6 +1,6 @@
 import { formatSlipId } from '../../shared/utils/formatId'
 
-export function formatTripType(type) {
+export function formatDutyType(type) {
   return type === 'outstation' ? 'Outstation' : 'Regular'
 }
 
@@ -13,20 +13,20 @@ function escapeHtml(value) {
     .replaceAll("'", '&#39;')
 }
 
-export function buildDutySlipReport({ trips, total, currency, title, date, filters }) {
-  const rows = trips.map((trip) => `
+export function buildDutySlipReport({ dutySlips, total, currency, title, date, filters }) {
+  const rows = dutySlips.map((dutySlip) => `
     <tr>
-      <td>${escapeHtml(trip.date)}</td>
-      <td>${escapeHtml(formatTripType(trip.trip_type))}</td>
-      <td>${escapeHtml(trip.party_name)}</td>
-      <td>${escapeHtml(trip.company_name)}</td>
-      <td>${escapeHtml(trip.car_name)}</td>
-      <td>${escapeHtml(trip.total_kms)}</td>
-      <td>${escapeHtml(trip.extra_hrs)}</td>
-      <td>${escapeHtml(`${currency}${trip.driver_bhatta}`)}</td>
-      <td>${escapeHtml(`${currency}${trip.parking}`)}</td>
-      <td>${escapeHtml(trip.invoice ? `INV-${formatSlipId(trip.invoice, trip.invoice_created_at)}` : 'Unassigned')}</td>
-      <td>${escapeHtml(`${currency}${trip.row_total}`)}</td>
+      <td>${escapeHtml(dutySlip.date)}</td>
+      <td>${escapeHtml(formatDutyType(dutySlip.duty_type))}</td>
+      <td>${escapeHtml(dutySlip.guest_name)}</td>
+      <td>${escapeHtml(dutySlip.company_name)}</td>
+      <td>${escapeHtml(dutySlip.car_name)}</td>
+      <td>${escapeHtml(dutySlip.total_kms)}</td>
+      <td>${escapeHtml(dutySlip.extra_hrs)}</td>
+      <td>${escapeHtml(`${currency}${dutySlip.driver_bhatta}`)}</td>
+      <td>${escapeHtml(`${currency}${dutySlip.parking}`)}</td>
+      <td>${escapeHtml(dutySlip.invoice ? `INV-${formatSlipId(dutySlip.invoice, dutySlip.invoice_created_at)}` : 'Unassigned')}</td>
+      <td>${escapeHtml(`${currency}${dutySlip.amount}`)}</td>
     </tr>
   `).join('')
 
@@ -113,7 +113,7 @@ export function buildDutySlipReport({ trips, total, currency, title, date, filte
           <p>${escapeHtml(date)}</p>
         </div>
         <div class="print-summary">
-          <p>${escapeHtml(`${trips.length} duty slips`)}</p>
+          <p>${escapeHtml(`${dutySlips.length} duty slips`)}</p>
           <p>Total: ${escapeHtml(`${currency}${total}`)}</p>
         </div>
       </div>
@@ -123,21 +123,21 @@ export function buildDutySlipReport({ trips, total, currency, title, date, filte
           <tr>
             <th>Date</th>
             <th>Type</th>
-            <th>Party</th>
+            <th>Guest</th>
             <th>Company</th>
             <th>Car</th>
             <th>Total KMs</th>
             <th>Extra Hrs</th>
-            <th>Bhatta</th>
+            <th>Driver Bhatta</th>
             <th>Parking</th>
             <th>Invoice</th>
-            <th>Row Total</th>
+            <th>Amount</th>
           </tr>
         </thead>
         <tbody>${rows}</tbody>
         <tfoot>
           <tr>
-            <td colspan="10" class="print-total-label">GRAND TOTAL</td>
+            <td colspan="10" class="print-total-label">TOTAL</td>
             <td class="print-total-value">${escapeHtml(`${currency}${total}`)}</td>
           </tr>
         </tfoot>

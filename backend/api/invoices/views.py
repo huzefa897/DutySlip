@@ -30,9 +30,9 @@ def invoice_list(request):
     serializer = InvoiceSerializer(data=request.data)
     if serializer.is_valid():
         invoice = serializer.save()
-        if invoice.party:
-            invoice.party_name = invoice.party.name
-            invoice.save(update_fields=["party_name"])
+        if invoice.guest:
+            invoice.guest_name = invoice.guest.name
+            invoice.save(update_fields=["guest_name"])
         return Response(InvoiceSerializer(invoice).data, status=status.HTTP_201_CREATED)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -64,36 +64,38 @@ def invoice_edit(request, pk):
             {"error": "Invoice not found"}, status=status.HTTP_404_NOT_FOUND
         )
 
-    trips = invoice.trips.select_related("car", "company").order_by("date", "id")
+    duty_slips = invoice.duty_slips.select_related("car", "company").order_by(
+        "date", "id"
+    )
     data = InvoiceSerializer(invoice).data
-    data.pop("trips")
+    data.pop("duty_slips")
     return Response(
-        {"invoice": data, "duty_slips": DutySlipSerializer(trips, many=True).data}
+        {"invoice": data, "duty_slips": DutySlipSerializer(duty_slips, many=True).data}
     )
 
 
 @api_view(["PUT", "DELETE"])
-def invoice_edit_trip(request, pk, trip_id):
+def invoice_edit_duty_slip(request, pk, duty_slip_id):
     """Change or delete one duty slip of this invoice; other slips are a 404."""
     try:
-        trip = DutySlip.objects.get(pk=trip_id, invoice_id=pk)
+        duty_slip = DutySlip.objects.get(pk=duty_slip_id, invoice_id=pk)
     except DutySlip.DoesNotExist:
         return Response(
-            {"error": "Trip not found on this invoice"},
+            {"error": "Duty slip not found on this invoice"},
             status=status.HTTP_404_NOT_FOUND,
         )
 
     if request.method == "DELETE":
-        return delete_response(trip)
+        return delete_response(duty_slip)
 
     # The slip stays on this invoice whatever the request says
     data = request.data.copy()
-    data["invoice"] = trip.invoice_id
-    return update_response(trip, data)
+    data["invoice"] = duty_slip.invoice_id
+    return update_response(duty_slip, data)
 
 
 @api_view(["POST"])
-def assign_trips_to_invoice(request, pk):
+def assign_duty_slips_to_invoice(request, pk):
     try:
         invoice = Invoice.objects.get(pk=pk)
     except Invoice.DoesNotExist:
@@ -107,32 +109,34 @@ def assign_trips_to_invoice(request, pk):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    trip_ids = request.data.get("trip_ids", [])
-    trips = DutySlip.objects.filter(id__in=trip_ids)
+    duty_slip_ids = request.data.get("duty_slip_ids", [])
+    duty_slips = DutySlip.objects.filter(id__in=duty_slip_ids)
 
-    if trips.exclude(company=invoice.company).exists():
+    if duty_slips.exclude(company=invoice.company).exists():
         return Response(
-            {"error": "Selected trips must belong to the invoice's company."},
+            {"error": "Selected duty slips must belong to the invoice's company."},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
     previous = list(
-        Invoice.objects.filter(trips__in=trips).exclude(pk=invoice.pk).distinct()
+        Invoice.objects.filter(duty_slips__in=duty_slips)
+        .exclude(pk=invoice.pk)
+        .distinct()
     )
     if any(other.status == "finalised" for other in previous):
         return Response(
-            {"error": "A selected trip is already on a finalised invoice."},
+            {"error": "A selected duty slip is already on a finalised invoice."},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    mismatched = trips.exclude(trip_type=invoice.invoice_type)
+    mismatched = duty_slips.exclude(duty_type=invoice.duty_type)
     if mismatched.exists():
         return Response(
-            {"error": "Selected trips must match the invoice type."},
+            {"error": "Selected duty slips must match the invoice duty type."},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    trips.update(invoice=invoice)
+    duty_slips.update(invoice=invoice)
     for other in previous:
         compute_invoice_total(other)
     compute_invoice_total(invoice)
@@ -140,15 +144,15 @@ def assign_trips_to_invoice(request, pk):
 
 
 @api_view(["POST"])
-def remove_trip_from_invoice(request, pk, trip_id):
+def remove_duty_slip_from_invoice(request, pk, duty_slip_id):
     try:
         invoice = Invoice.objects.get(pk=pk)
-        trip = DutySlip.objects.get(pk=trip_id, invoice=invoice)
+        duty_slip = DutySlip.objects.get(pk=duty_slip_id, invoice=invoice)
     except (Invoice.DoesNotExist, DutySlip.DoesNotExist):
         return Response({"error": "Not found"}, status=status.HTTP_404_NOT_FOUND)
 
-    trip.invoice = None
-    trip.save()
+    duty_slip.invoice = None
+    duty_slip.save()
     compute_invoice_total(invoice)
     return Response(InvoiceSerializer(invoice).data)
 
@@ -194,13 +198,13 @@ def download_invoice_pdf(request, pk):
     except Invoice.DoesNotExist:
         return Response({"error": "Not found"}, status=404)
 
-    trips = (
+    duty_slips = (
         DutySlip.objects.filter(invoice=invoice).select_related("car").order_by("date")
     )
-    trips_with_totals = []
-    for trip in trips:
-        trip.total_hrs = display_hours(trip)
-        trips_with_totals.append(trip)
+    duty_slips_with_totals = []
+    for duty_slip in duty_slips:
+        duty_slip.total_hrs = display_hours(duty_slip)
+        duty_slips_with_totals.append(duty_slip)
 
     biz = BusinessSettings.objects.first()
     currency = currency_symbol(biz)
@@ -210,7 +214,7 @@ def download_invoice_pdf(request, pk):
 
     pdf = build_invoice_html(
         invoice,
-        trips_with_totals,
+        duty_slips_with_totals,
         biz,
         currency,
         invoice_ref,
@@ -228,7 +232,7 @@ def download_invoice_pdf(request, pk):
 @api_view(["GET"])
 def download_invoice_excel(request, pk):
     invoice = get_object_or_404(Invoice.objects.select_related("company"), pk=pk)
-    trips = list(
+    duty_slips = list(
         DutySlip.objects.filter(invoice=invoice).select_related("car").order_by("date")
     )
     biz = BusinessSettings.objects.first()
@@ -238,7 +242,7 @@ def download_invoice_excel(request, pk):
     wb = Workbook()
     ws = wb.active
     ws.title = "Invoice"
-    build_invoice_sheet(ws, invoice, trips, biz, currency, invoice_ref)
+    build_invoice_sheet(ws, invoice, duty_slips, biz, currency, invoice_ref)
 
     buf = BytesIO()
     wb.save(buf)
@@ -270,15 +274,15 @@ def bulk_download_invoice_pdf(request):
     documents = []
     valid_refs = []
     for invoice in invoices:
-        trips = (
+        duty_slips = (
             DutySlip.objects.filter(invoice=invoice)
             .select_related("car")
             .order_by("date")
         )
-        trips_with_totals = []
-        for trip in trips:
-            trip.total_hrs = display_hours(trip)
-            trips_with_totals.append(trip)
+        duty_slips_with_totals = []
+        for duty_slip in duty_slips:
+            duty_slip.total_hrs = display_hours(duty_slip)
+            duty_slips_with_totals.append(duty_slip)
 
         invoice_ref = invoice_reference(invoice)
         logo_url = biz.logo if biz and biz.logo else ""
@@ -286,7 +290,7 @@ def bulk_download_invoice_pdf(request):
         documents.append(
             build_invoice_html(
                 invoice,
-                trips_with_totals,
+                duty_slips_with_totals,
                 biz,
                 currency,
                 invoice_ref,
@@ -328,14 +332,14 @@ def bulk_export_excel(request):
     wb.remove(wb.active)  # remove default blank sheet
 
     for invoice in invoices:
-        trips = list(
+        duty_slips = list(
             DutySlip.objects.filter(invoice=invoice)
             .select_related("car")
             .order_by("date")
         )
         invoice_ref = invoice_reference(invoice)
         ws = wb.create_sheet(title=f"INV-{str(invoice.id).zfill(3)}")
-        build_invoice_sheet(ws, invoice, trips, biz, currency, invoice_ref)
+        build_invoice_sheet(ws, invoice, duty_slips, biz, currency, invoice_ref)
 
     if not wb.sheetnames:
         return Response({"error": "No valid invoices found."}, status=404)

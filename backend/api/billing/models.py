@@ -1,9 +1,9 @@
 from django.db import models
 
 
-class CompanyCarRate(models.Model):
+class CompanyRate(models.Model):
     company = models.ForeignKey(
-        "api.Company", on_delete=models.CASCADE, related_name="car_rates"
+        "api.Company", on_delete=models.CASCADE, related_name="company_rates"
     )
     car = models.ForeignKey(
         "api.Car", on_delete=models.CASCADE, related_name="company_rates"

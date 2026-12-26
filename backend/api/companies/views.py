@@ -3,7 +3,7 @@ from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from api.models import Company, Party
+from api.models import Company, Guest
 
 from .serializers import CompanySerializer
 
@@ -52,30 +52,30 @@ def company_detail(request, pk):
 
 
 @api_view(["GET", "POST"])
-def company_parties(request, company_id):
+def company_guests(request, company_id):
     company = get_object_or_404(Company, pk=company_id)
     if request.method == "GET":
-        parties = Party.objects.filter(company=company)
-        return Response([{"id": p.id, "name": p.name} for p in parties])
+        guests = Guest.objects.filter(company=company)
+        return Response([{"id": p.id, "name": p.name} for p in guests])
     name = request.data.get("name", "").strip()
     if not name:
         return Response({"name": ["This field is required."]}, status=400)
-    party, created = Party.objects.get_or_create(company=company, name=name)
+    guest, created = Guest.objects.get_or_create(company=company, name=name)
     return Response(
-        {"id": party.id, "name": party.name}, status=201 if created else 200
+        {"id": guest.id, "name": guest.name}, status=201 if created else 200
     )
 
 
 @api_view(["GET", "POST"])
-def company_invoice_parties(request, company_id):
+def company_invoice_guests(request, company_id):
     company = get_object_or_404(Company, pk=company_id)
     if request.method == "GET":
-        parties = Party.objects.filter(company=company)
-        return Response([{"id": p.id, "name": p.name} for p in parties])
+        guests = Guest.objects.filter(company=company)
+        return Response([{"id": p.id, "name": p.name} for p in guests])
     name = request.data.get("name", "").strip()
     if not name:
         return Response({"name": ["This field is required."]}, status=400)
-    party, created = Party.objects.get_or_create(company=company, name=name)
+    guest, created = Guest.objects.get_or_create(company=company, name=name)
     return Response(
-        {"id": party.id, "name": party.name}, status=201 if created else 200
+        {"id": guest.id, "name": guest.name}, status=201 if created else 200
     )

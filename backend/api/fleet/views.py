@@ -43,6 +43,6 @@ def car_detail(request, pk):
             return Response(status=status.HTTP_204_NO_CONTENT)
         except Exception:
             return Response(
-                {"error": "Cannot delete — car is used in existing trips."},
+                {"error": "Cannot delete — car is used on duty slips."},
                 status=status.HTTP_400_BAD_REQUEST,
             )

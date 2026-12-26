@@ -36,7 +36,7 @@
 
       <dl class="slip-sheet__meta">
         <dt>No.</dt>
-        <dd>{{ trip.id }}</dd>
+        <dd>{{ dutySlip.id }}</dd>
         <dt>Date</dt>
         <dd>{{ date }}</dd>
       </dl>
@@ -86,12 +86,12 @@ import { computed } from 'vue'
 import { currencySymbol } from '../../../shared/stores/currency'
 
 const props = defineProps({
-  trip: { type: Object, required: true },
+  dutySlip: { type: Object, required: true },
   business: { type: Object, required: true },
 })
 
 const businessWords = computed(() => (props.business.name || '').split(/\s+/).filter(Boolean))
-const date = computed(() => props.trip.date.split('-').reverse().join('/'))
+const date = computed(() => props.dutySlip.date.split('-').reverse().join('/'))
 
 const time = value => value?.slice(0, 5) || ''
 const amount = value => (Number(value) ? `${currencySymbol.value}${value}` : '')
@@ -99,16 +99,16 @@ const number = value => (Number(value) ? String(Number(value)) : '')
 
 // Follows the printed pad. A blank value is a line to fill in by hand.
 const lines = computed(() => {
-  const t = props.trip
+  const t = props.dutySlip
   return [
     [{ label: 'Car', value: t.car_name }, { label: 'Car No' }, { label: "Driver's Name" }],
-    [{ label: 'Name of the Guest', value: t.party_name }, { label: 'Company', value: t.company_name }],
+    [{ label: 'Name of the Guest', value: t.guest_name }, { label: 'Company', value: t.company_name }],
     [{ label: 'Address' }],
     [{ label: 'Hotel' }, { label: 'Room No' }, { label: 'Tel. No' }],
     [{ label: 'Starting Time', value: time(t.start_time) }, { label: 'Closing Time', value: time(t.end_time) }, { label: 'Waiting' }],
     [{ label: 'Starting K.M', value: String(Number(t.start_kms)) }, { label: 'Closing K.M', value: String(Number(t.end_kms)) }, { label: 'Extra Kms', value: number(t.extra_kms) }],
     [{ label: 'Total K.M', value: String(Number(t.total_kms)) }, { label: 'Extra Hrs', value: number(t.extra_hrs) }, { label: 'Driver Bhatta', value: amount(t.driver_bhatta) }],
-    [{ label: 'Parking', value: amount(t.parking) }, { label: 'Total Amount', value: amount(t.row_total) }],
+    [{ label: 'Parking', value: amount(t.parking) }, { label: 'Amount', value: amount(t.amount) }],
     [{ label: 'Notes', value: t.notes }],
   ]
 })
