@@ -31,8 +31,8 @@ arranged, and how to add a new one.
 | 4. Backups package | Done |
 | 5. Views, serializers, services by package | Done |
 | 6. Models by package | Done |
-| 7. Frontend by feature | Not started |
-| 8. Verification | Not started |
+| 7. Frontend by feature | Done |
+| 8. Verification | Done (Docker, Electron packaging, browser not run) |
 | 9. Documentation, then clear this file | Not started |
 
 ## Baseline (before any move)
@@ -270,6 +270,15 @@ of this file.
   another package are by name (`"api.Company"`).
 - `makemigrations --check` shows no changes; app label and table names are
   asserted in `management/tests/test_layout.py`. 77 backend tests pass.
+
+## Notes from Phase 7
+
+- `src/features/<name>/`, `src/shared/`, `src/layouts/`. Route paths unchanged.
+- Every request goes through a feature's `api.js`; only those import the client.
+  Company rates and guests are in `companies/api.js`.
+- A page with its own function of the same name imports it as `...Request`.
+- 59 frontend tests pass (route paths and every API function added).
+- Components were moved, not split; `DutySlipTable.vue` and `style.css` are as before.
 
 ## Authentication branch (separate integration task)
 
