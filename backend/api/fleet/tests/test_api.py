@@ -13,6 +13,7 @@ class CarContractTests(Base):
                 "extra_km_rate": "2.00",
                 "extra_hr_rate": "3.00",
                 "outstation_rate": "5.00",
+                "model_url": "",
             },
         )
         self.assertEqual(len(self.client.get("/api/cars/").data), 1)

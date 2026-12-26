@@ -17,6 +17,7 @@ class CompanyRateContractTests(Base):
                 "company": self.company.id,
                 "car": self.car.id,
                 "car_name": "Car",
+                "company_name": "A",
                 "base_rate": "85.00",
                 "extra_km_rate": None,
                 "extra_hr_rate": None,

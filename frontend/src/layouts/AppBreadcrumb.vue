@@ -43,6 +43,7 @@ const labels = {
   '/invoices': 'Invoices',
   '/invoices/create': 'New Invoice',
   '/cars': 'Cars',
+  '/cars/new': 'New Car',
   '/companies': 'Companies',
   '/settings': 'Settings',
   '/settings/backup': 'Backup',

@@ -12,7 +12,7 @@ One Django app, `api`, split into packages.
 |---|---|---|
 | `companies` | Company, Guest | `companies/`, `guests/`, `invoice-guests/` |
 | `fleet` | Car | `cars/` |
-| `billing` | CompanyRate, rates, charges | `companies/<id>/rates/` |
+| `billing` | CompanyRate, rates, charges | `companies/<id>/rates/`, `cars/<id>/rates/`, `cars/<id>/price-history/` |
 | `duty_slips` | DutySlip, its changes, invoice totals, report, slip PDF | `duty-slips/` |
 | `invoices` | Invoice, its number, PDF, Excel | `invoices/` |
 | `backups` | export, restore, GitHub | `backup/`, `restore/` |
@@ -62,13 +62,19 @@ other place should resolve rates or price a slip, and the frontend doesn't.
   until it is reopened (`duty_slips/services.py:check_unlocked`).
 - An invoice stores its number: the prefix in Settings plus a serial that never
   restarts. Invoices older than this kept `786/110/<year><id>`.
-- Every change is written to `AuditEntry` in the same transaction.
+- Every change is written to `AuditEntry` in the same transaction. A car or
+  company rate entry also keeps the old and new prices in `changes`.
 
 ### Zip download
 
 `GET invoices/<id>/zip/` holds the invoice PDF and, two to a page, its duty
 slips. `templates/duty_slips.html` follows `DutySlipSheet.vue`: change both.
 Likewise `templates/invoice.html` follows `InvoiceSheet.vue`.
+
+### Car 3D model
+
+A car may hold a sketchfab.com link (`model_url`), the only host accepted. Its
+page loads Sketchfab's viewer script, or waits for a click on a slow connection.
 
 ### Backups
 

@@ -35,6 +35,8 @@ const PAGES = {
   '/invoices/4/edit': ['/invoices/4/edit/', '/settings/'],
   '/invoices/4': ['/invoices/4/', '/settings/', '/duty-slips/'],
   '/cars': ['/cars/', '/settings/'],
+  '/cars/new': ['/companies/', '/settings/'],
+  '/cars/3': ['/cars/3/', '/cars/3/price-history/', '/cars/3/rates/', '/companies/', '/settings/'],
   '/settings': ['/settings/'],
   '/settings/backup': ['/settings/'],
   '/companies': ['/cars/', '/companies/', '/settings/'],

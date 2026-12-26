@@ -274,6 +274,7 @@ import { listCompanies, createCompany, updateCompany, deleteCompany as deleteCom
 import { listCars } from '../../fleet/api'
 import { notify } from '../../../shared/stores/notification'
 import { currencySymbol } from '../../../shared/stores/currency'
+import { rateOrNull } from '../rateOrNull'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog.vue'
 import { useConfirm } from '../../../shared/composables/useConfirm'
 import RowActionMenu from '../../../shared/components/RowActionMenu.vue'
@@ -321,9 +322,6 @@ async function fetchRates(companyId) {
   const res = await listCompanyRates(companyId)
   companyRates.value = res.data
 }
-// An empty field means no company rate; a typed 0 is a rate
-const rateOrNull = value => (value === '' ? null : value)
-
 async function saveRate(companyId) {
   if (!rateForm.value.car) return
   if (!await askToSave('Save car rate', 'Save this company rate? New duty slips will use it.')) return
