@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildDutySlipReport } from '../src/utils/dutySlipReport'
+import { buildDutySlipReport } from '../src/features/duty-slips/dutySlipReport'
 import { slip } from './helpers'
 
 describe('duty slip report', () => {

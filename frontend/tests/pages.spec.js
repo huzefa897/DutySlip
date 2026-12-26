@@ -1,11 +1,11 @@
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import api from '../src/api'
-import InvoiceEdit from '../src/pages/InvoiceEdit.vue'
-import TripList from '../src/pages/TripList.vue'
+import api from '../src/shared/api/client'
+import InvoiceEdit from '../src/features/invoices/pages/InvoiceEdit.vue'
+import TripList from '../src/features/duty-slips/pages/TripList.vue'
 import { invoice, mountAt, slip } from './helpers'
 
-vi.mock('../src/api', () => ({ default: { get: vi.fn(), delete: vi.fn() } }))
+vi.mock('../src/shared/api/client', () => ({ default: { get: vi.fn(), delete: vi.fn() } }))
 
 const slips = [slip(1), slip(2)]
 

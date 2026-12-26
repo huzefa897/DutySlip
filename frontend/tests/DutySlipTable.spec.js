@@ -1,9 +1,9 @@
 import { reactive } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
-import DutySlipTable from '../src/components/DutySlipTable.vue'
+import DutySlipTable from '../src/features/duty-slips/components/DutySlipTable.vue'
 import { mountAt, slip } from './helpers'
 
-vi.mock('../src/api', () => ({ default: { get: vi.fn() } }))
+vi.mock('../src/shared/api/client', () => ({ default: { get: vi.fn() } }))
 
 const source = (invoiceId = null) => reactive({
   invoiceId, invoice: null, slips: [slip(1)], cars: [], companies: [],

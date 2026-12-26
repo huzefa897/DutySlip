@@ -36,15 +36,15 @@
 <script setup>
 import { X } from '@lucide/vue'
 import { onMounted } from 'vue'
-import BottomNav from './components/BottomNav.vue'
-import AppBreadcrumb from './components/AppBreadcrumb.vue'
-import { notification, clearNotification } from './store/notification'
-import { setCurrency } from './store/currency'
-import api from './api'
+import BottomNav from './layouts/BottomNav.vue'
+import AppBreadcrumb from './layouts/AppBreadcrumb.vue'
+import { notification, clearNotification } from './shared/stores/notification'
+import { setCurrency } from './shared/stores/currency'
+import { getSettings } from './features/settings/api'
 
 onMounted(async () => {
   try {
-    const res = await api.get('/settings/')
+    const res = await getSettings()
     setCurrency(res.data.currency || 'USD')
   } catch {
     // settings not configured yet
