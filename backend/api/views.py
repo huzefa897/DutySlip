@@ -10,6 +10,7 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.drawing.image import Image as XLImage
 from openpyxl.worksheet.page import PageMargins
 from io import BytesIO
+from urllib.parse import unquote
 import datetime
 import json
 import base64
@@ -32,17 +33,14 @@ from .serializers import (
     BusinessSettingsSerializer,
     CompanyCarRateSerializer,
 )
+from .backup import get_backup_data, restore_backup
 from .services import compute_trip, compute_invoice_total
 from decimal import Decimal
 
 
-class DecimalEncoder(json.JSONEncoder):
-    def default(self, obj):
-        if isinstance(obj, Decimal):
-            return float(obj)
-        if isinstance(obj, (datetime.datetime, datetime.date, datetime.time)):
-            return obj.isoformat()
-        return super().default(obj)
+def _invoice_ref(invoice):
+    """The year is the invoice's own, so the reference never changes."""
+    return f"786/110/{invoice.created_at.year}{str(invoice.id).zfill(3)}"
 
 
 # ── Business Settings ─────────────────────────────────────────
@@ -168,6 +166,7 @@ def company_car_rates(request, company_id):
         "base_rate": clean(request.data.get("base_rate")),
         "extra_km_rate": clean(request.data.get("extra_km_rate")),
         "extra_hr_rate": clean(request.data.get("extra_hr_rate")),
+        "outstation_rate": clean(request.data.get("outstation_rate")),
     }
 
     rate, created = CompanyCarRate.objects.get_or_create(
@@ -266,13 +265,21 @@ def trip_detail(request, pk):
         return Response(DutySlipSerializer(trip).data)
 
     if request.method == "PUT":
+        old_invoice = trip.invoice
+        old_pricing = (trip.car_id, trip.company_id)
         serializer = DutySlipSerializer(trip, data=request.data)
         if serializer.is_valid():
             trip = serializer.save()
             if trip.party:
                 trip.party_name = trip.party.name
+            if (trip.car_id, trip.company_id) != old_pricing:
+                # A different car or company means different rates
+                trip.base_rate = trip.extra_km_rate = trip.extra_hr_rate = None
+                trip.outstation_rate = 0
             trip = compute_trip(trip)
             trip.save()
+            if old_invoice and old_invoice != trip.invoice:
+                compute_invoice_total(old_invoice)
             if trip.invoice:
                 compute_invoice_total(trip.invoice)
             return Response(DutySlipSerializer(trip).data)
@@ -357,8 +364,29 @@ def assign_trips_to_invoice(request, pk):
             {"error": "Invoice not found"}, status=status.HTTP_404_NOT_FOUND
         )
 
+    if invoice.status == "finalised":
+        return Response(
+            {"error": "This invoice is finalised. Set it to draft first."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
     trip_ids = request.data.get("trip_ids", [])
     trips = DutySlip.objects.filter(id__in=trip_ids)
+
+    if trips.exclude(company=invoice.company).exists():
+        return Response(
+            {"error": "Selected trips must belong to the invoice's company."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    previous = list(
+        Invoice.objects.filter(trips__in=trips).exclude(pk=invoice.pk).distinct()
+    )
+    if any(other.status == "finalised" for other in previous):
+        return Response(
+            {"error": "A selected trip is already on a finalised invoice."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
     mismatched = trips.exclude(trip_type=invoice.invoice_type)
     if mismatched.exists():
@@ -368,6 +396,8 @@ def assign_trips_to_invoice(request, pk):
         )
 
     trips.update(invoice=invoice)
+    for other in previous:
+        compute_invoice_total(other)
     compute_invoice_total(invoice)
     return Response(InvoiceSerializer(invoice).data)
 
@@ -543,8 +573,7 @@ def download_invoice_pdf(request, pk):
 
     biz = BusinessSettings.objects.first()
     currency = "₹" if biz and biz.currency == "INR" else "$"
-    year = datetime.date.today().year
-    invoice_ref = f"786/110/{year}{str(invoice.id).zfill(3)}"
+    invoice_ref = _invoice_ref(invoice)
     logo_url = biz.logo if biz and biz.logo else ""
     today = datetime.date.today().strftime("%d %B %Y")
 
@@ -736,9 +765,13 @@ def _build_invoice_sheet(ws, invoice, trips, biz, currency, invoice_ref, company
     data_row = TABLE_ROW + 1
     for idx, trip in enumerate(trips):
         cr = company_rates.get(trip.car_id)
-        base_rate = (
-            cr.base_rate if (cr and cr.base_rate is not None) else trip.car.base_rate
-        )
+        base_rate = trip.base_rate
+        if base_rate is None:
+            base_rate = (
+                cr.base_rate
+                if (cr and cr.base_rate is not None)
+                else trip.car.base_rate
+            )
         total_hrs = _calc_total_hrs(trip)
         row_fill = STRIPE_FILL if idx % 2 == 1 else None
 
@@ -1063,8 +1096,7 @@ def download_invoice_excel(request, pk):
     )
     biz = BusinessSettings.objects.first()
     currency = "₹" if biz and biz.currency == "INR" else "$"
-    year = datetime.date.today().year
-    invoice_ref = f"786/110/{year}{str(invoice.id).zfill(3)}"
+    invoice_ref = _invoice_ref(invoice)
     company_rates = {
         cr.car_id: cr for cr in CompanyCarRate.objects.filter(company=invoice.company)
     }
@@ -1098,7 +1130,6 @@ def bulk_download_invoice_pdf(request):
     )
     biz = BusinessSettings.objects.first()
     currency = "₹" if biz and biz.currency == "INR" else "$"
-    year = datetime.date.today().year
     today = datetime.date.today().strftime("%d %B %Y")
     request_base_url = request.build_absolute_uri()
 
@@ -1115,7 +1146,7 @@ def bulk_download_invoice_pdf(request):
             trip.total_hrs = _calc_total_hrs(trip)
             trips_with_totals.append(trip)
 
-        invoice_ref = f"786/110/{year}{str(invoice.id).zfill(3)}"
+        invoice_ref = _invoice_ref(invoice)
         logo_url = biz.logo if biz and biz.logo else ""
 
         documents.append(
@@ -1210,7 +1241,6 @@ def bulk_export_excel(request):
     )
     biz = BusinessSettings.objects.first()
     currency = "₹" if biz and biz.currency == "INR" else "$"
-    year = datetime.date.today().year
 
     wb = Workbook()
     wb.remove(wb.active)  # remove default blank sheet
@@ -1221,7 +1251,7 @@ def bulk_export_excel(request):
             .select_related("car")
             .order_by("date")
         )
-        invoice_ref = f"786/110/{year}{str(invoice.id).zfill(3)}"
+        invoice_ref = _invoice_ref(invoice)
         company_rates = {
             cr.car_id: cr
             for cr in CompanyCarRate.objects.filter(company=invoice.company)
@@ -1249,20 +1279,6 @@ def bulk_export_excel(request):
 
 
 # ── Backup & Restore ──────────────────────────────────────────
-def get_backup_data():
-    data = {
-        "version": "1.0",
-        "exported_at": datetime.datetime.now().isoformat(),
-        "companies": list(Company.objects.values()),
-        "cars": list(Car.objects.values()),
-        "company_car_rates": list(CompanyCarRate.objects.values()),
-        "invoices": list(Invoice.objects.values()),
-        "trips": list(DutySlip.objects.values()),
-        "business_settings": list(BusinessSettings.objects.values()),
-    }
-    return json.loads(json.dumps(data, cls=DecimalEncoder))
-
-
 def push_to_github(biz, data):
     token = biz.github_token
     username = biz.github_username
@@ -1298,51 +1314,25 @@ def backup_database(request):
     return response
 
 
+def _restore_response(backup):
+    if not isinstance(backup, dict) or backup.get("version") != "1.0":
+        return Response({"error": "Incompatible backup version."}, status=400)
+    try:
+        summary = restore_backup(backup)
+    except Exception as e:
+        return Response(
+            {"error": f"Restore failed, nothing was changed: {e}"}, status=400
+        )
+    return Response({"message": "Restore successful.", "summary": summary})
+
+
 @api_view(["POST"])
 def restore_database(request):
     try:
         backup = json.loads(request.body)
     except json.JSONDecodeError:
         return Response({"error": "Invalid JSON file."}, status=400)
-
-    if backup.get("version") != "1.0":
-        return Response({"error": "Incompatible backup version."}, status=400)
-
-    try:
-        DutySlip.objects.all().delete()
-        Invoice.objects.all().delete()
-        CompanyCarRate.objects.all().delete()
-        Company.objects.all().delete()
-        Car.objects.all().delete()
-        BusinessSettings.objects.all().delete()
-
-        for row in backup.get("companies", []):
-            Company.objects.create(**row)
-        for row in backup.get("cars", []):
-            Car.objects.create(**row)
-        for row in backup.get("company_car_rates", []):
-            CompanyCarRate.objects.create(**row)
-        for row in backup.get("invoices", []):
-            Invoice.objects.create(**row)
-        for row in backup.get("trips", []):
-            DutySlip.objects.create(**row)
-        for row in backup.get("business_settings", []):
-            row.pop("logo", None)
-            BusinessSettings.objects.create(**row)
-
-        return Response(
-            {
-                "message": "Restore successful.",
-                "summary": {
-                    "companies": len(backup.get("companies", [])),
-                    "cars": len(backup.get("cars", [])),
-                    "invoices": len(backup.get("invoices", [])),
-                    "trips": len(backup.get("trips", [])),
-                },
-            }
-        )
-    except Exception as e:
-        return Response({"error": f"Restore failed: {str(e)}"}, status=500)
+    return _restore_response(backup)
 
 
 @api_view(["POST"])
@@ -1400,6 +1390,22 @@ def restore_from_github(request):
     if not download_url:
         return Response({"error": "No download_url provided."}, status=400)
 
+    # The token is sent with this request, so only fetch from the configured repo
+    allowed = (
+        f"https://raw.githubusercontent.com/{biz.github_username}/{biz.github_repo}/"
+    )
+    download_url = str(download_url)
+    # ".." segments are collapsed before the request is sent, escaping the repo
+    path = unquote(download_url.split("?")[0])
+    if (
+        not download_url.lower().startswith(allowed.lower())
+        or "\\" in path
+        or any(part in (".", "..") for part in path.split("/"))
+    ):
+        return Response(
+            {"error": "That file is not in your backup repository."}, status=400
+        )
+
     headers = {
         "Authorization": f"token {biz.github_token}",
         "Accept": "application/vnd.github.v3+json",
@@ -1413,70 +1419,4 @@ def restore_from_github(request):
     except Exception:
         return Response({"error": "Invalid backup file."}, status=400)
 
-    return _do_restore(backup)
-
-
-def _do_restore(backup):
-    """Core restore logic — accepts a backup dict directly."""
-    if backup.get("version") != "1.0":
-        return Response({"error": "Incompatible backup version."}, status=400)
-
-    try:
-        DutySlip.objects.all().delete()
-        Invoice.objects.all().delete()
-        CompanyCarRate.objects.all().delete()
-        Company.objects.all().delete()
-        Car.objects.all().delete()
-        BusinessSettings.objects.all().delete()
-
-        for row in backup.get("companies", []):
-            Company.objects.create(**row)
-        for row in backup.get("cars", []):
-            Car.objects.create(**row)
-        for row in backup.get("company_car_rates", []):
-            CompanyCarRate.objects.create(**row)
-        for row in backup.get("invoices", []):
-            Invoice.objects.create(**row)
-        for row in backup.get("trips", []):
-            DutySlip.objects.create(**row)
-
-        settings_rows = backup.get("business_settings", [])
-        if settings_rows:
-            for row in settings_rows:
-                row.pop("logo", None)
-                BusinessSettings.objects.create(**row)
-        else:
-            BusinessSettings.objects.create(
-                name="", abn="", address="", phone="", email=""
-            )
-
-        # ── Reset PostgreSQL sequences after restore ──────────────
-        from django.db import connection
-
-        with connection.cursor() as cursor:
-            tables = [
-                "api_company",
-                "api_car",
-                "api_invoice",
-                "api_dutyslip",
-                "api_companycarrate",
-                "api_businesssettings",
-            ]
-            for table in tables:
-                cursor.execute(
-                    f"SELECT setval('{table}_id_seq', COALESCE((SELECT MAX(id) FROM {table}), 1))"
-                )
-
-        return Response(
-            {
-                "message": "Restore successful.",
-                "summary": {
-                    "companies": len(backup.get("companies", [])),
-                    "cars": len(backup.get("cars", [])),
-                    "invoices": len(backup.get("invoices", [])),
-                    "trips": len(backup.get("trips", [])),
-                },
-            }
-        )
-    except Exception as e:
-        return Response({"error": f"Restore failed: {str(e)}"}, status=500)
+    return _restore_response(backup)

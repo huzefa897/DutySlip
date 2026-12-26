@@ -36,6 +36,10 @@ def get_car_rates(trip):
     return base_rate, extra_km_rate, extra_hr_rate, outstation_rate
 
 
+def _stored_or(stored, current):
+    return current if stored is None else stored
+
+
 def compute_trip(trip: DutySlip) -> DutySlip:
     if trip.trip_type == "outstation":
         return compute_outstation_trip(trip)
@@ -44,6 +48,10 @@ def compute_trip(trip: DutySlip) -> DutySlip:
 
 def compute_regular_trip(trip: DutySlip) -> DutySlip:
     base_rate, extra_km_rate, extra_hr_rate, _ = get_car_rates(trip)
+    # A slip keeps the rates it was first priced at
+    base_rate = trip.base_rate = _stored_or(trip.base_rate, base_rate)
+    extra_km_rate = trip.extra_km_rate = _stored_or(trip.extra_km_rate, extra_km_rate)
+    extra_hr_rate = trip.extra_hr_rate = _stored_or(trip.extra_hr_rate, extra_hr_rate)
 
     # KMs
     total_kms = trip.end_kms - trip.start_kms
@@ -81,7 +89,7 @@ def compute_regular_trip(trip: DutySlip) -> DutySlip:
 
 
 def compute_outstation_trip(trip: DutySlip) -> DutySlip:
-    _, _, _, outstation_rate = get_car_rates(trip)
+    outstation_rate = trip.outstation_rate or get_car_rates(trip)[3]
 
     total_kms = trip.end_kms - trip.start_kms
     km_cost = total_kms * outstation_rate

@@ -105,7 +105,7 @@
                     <div class="expanded-panel__grid">
                       <div class="expanded-panel__item">
                         <span class="expanded-panel__label">Base Rate</span>
-                        <span class="expanded-panel__value">{{ trip.trip_type === 'outstation' ? '—' : `${currencySymbol}${getBaseRate(trip.car)}` }}</span>
+                        <span class="expanded-panel__value">{{ trip.trip_type === 'outstation' ? '—' : `${currencySymbol}${trip.base_rate ?? getBaseRate(trip.car)}` }}</span>
                       </div>
                       <div class="expanded-panel__item">
                         <span class="expanded-panel__label">Rate</span>

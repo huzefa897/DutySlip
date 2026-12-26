@@ -1,1 +1,244 @@
-# Create your tests here.
+from datetime import datetime, timezone
+from importlib import import_module
+from unittest import mock
+
+from django.apps import apps
+from rest_framework.test import APITestCase
+
+from .models import (
+    BusinessSettings,
+    Car,
+    Company,
+    CompanyCarRate,
+    DutySlip,
+    Invoice,
+    Party,
+)
+
+
+class Base(APITestCase):
+    def setUp(self):
+        self.company = Company.objects.create(name="A", abn="1")
+        self.other = Company.objects.create(name="B", abn="2")
+        self.car = Car.objects.create(
+            name="Car",
+            base_rate=100,
+            extra_km_rate=2,
+            extra_hr_rate=3,
+            outstation_rate=5,
+        )
+        self.party = Party.objects.create(company=self.company, name="Guest")
+
+    def payload(self, **extra):
+        return {
+            "company": self.company.id,
+            "party": self.party.id,
+            "party_name": "Guest",
+            "date": "2025-06-01",
+            "car": self.car.id,
+            "start_kms": 0,
+            "end_kms": 100,
+            "start_time": "09:00",
+            "end_time": "17:00",
+            **extra,
+        }
+
+    def make_trip(self, **extra):
+        res = self.client.post("/api/trips/", self.payload(**extra), format="json")
+        self.assertEqual(res.status_code, 201, res.data)
+        return DutySlip.objects.get(pk=res.data["id"])
+
+
+class TripTests(Base):
+    def test_regular_trip_needs_times(self):
+        res = self.client.post(
+            "/api/trips/",
+            self.payload(start_time=None, end_time=None),
+            format="json",
+        )
+        self.assertEqual(res.status_code, 400)
+        self.assertFalse(DutySlip.objects.exists())
+
+    def test_end_kms_below_start_is_rejected(self):
+        res = self.client.post(
+            "/api/trips/", self.payload(start_kms=10, end_kms=5), format="json"
+        )
+        self.assertEqual(res.status_code, 400)
+
+    def test_editing_keeps_original_rates_until_the_car_changes(self):
+        trip = self.make_trip()
+        total = trip.row_total
+        Car.objects.filter(pk=self.car.pk).update(base_rate=500)
+        url = f"/api/trips/{trip.id}/"
+
+        self.client.put(url, self.payload(notes="edited"), format="json")
+        trip.refresh_from_db()
+        self.assertEqual(trip.row_total, total)
+
+        new_car = Car.objects.create(
+            name="New", base_rate=900, extra_km_rate=2, extra_hr_rate=3
+        )
+        self.client.put(url, self.payload(car=new_car.id), format="json")
+        trip.refresh_from_db()
+        self.assertEqual(trip.base_rate, 900)
+
+    def test_outstation_override_is_saved_and_used(self):
+        self.client.post(
+            f"/api/companies/{self.company.id}/rates/",
+            {"car": self.car.id, "outstation_rate": 9},
+            format="json",
+        )
+        self.assertEqual(CompanyCarRate.objects.get().outstation_rate, 9)
+        self.assertEqual(self.make_trip(trip_type="outstation").row_total, 900)
+
+    def test_recovered_hourly_rate_reprices_to_the_same_total(self):
+        trip = self.make_trip(end_time="18:20")  # 1h20m of overtime
+        total = trip.row_total
+        DutySlip.objects.update(extra_hr_rate=None)
+        import_module("api.migrations.0013_dutyslip_rates").recover_rates(apps, None)
+        trip.refresh_from_db()
+        self.assertEqual(trip.extra_hr_rate, 3)
+        self.client.put(
+            f"/api/trips/{trip.id}/",
+            self.payload(end_time="18:20", notes="edited"),
+            format="json",
+        )
+        trip.refresh_from_db()
+        self.assertEqual(trip.row_total, total)
+
+
+class InvoiceTests(Base):
+    def test_assign_rejects_other_company_and_finalised(self):
+        trip = self.make_trip()
+        wrong = Invoice.objects.create(company=self.other)
+        closed = Invoice.objects.create(company=self.company, status="finalised")
+        for invoice in (wrong, closed):
+            res = self.client.post(
+                f"/api/invoices/{invoice.id}/assign/",
+                {"trip_ids": [trip.id]},
+                format="json",
+            )
+            self.assertEqual(res.status_code, 400)
+        res = self.client.post(
+            "/api/trips/", self.payload(invoice=closed.id), format="json"
+        )
+        self.assertEqual(res.status_code, 400)
+
+    def test_moving_a_trip_updates_the_old_total(self):
+        trip = self.make_trip()
+        first = Invoice.objects.create(company=self.company)
+        second = Invoice.objects.create(company=self.company)
+        for invoice in (first, second):
+            self.client.post(
+                f"/api/invoices/{invoice.id}/assign/",
+                {"trip_ids": [trip.id]},
+                format="json",
+            )
+        first.refresh_from_db()
+        self.assertEqual(first.grand_total, 0)
+
+    def test_reference_year_is_the_invoice_year(self):
+        invoice = Invoice.objects.create(company=self.company)
+        Invoice.objects.filter(pk=invoice.pk).update(
+            created_at=datetime(2024, 3, 1, tzinfo=timezone.utc)
+        )
+        res = self.client.get(f"/api/invoices/{invoice.id}/excel/")
+        self.assertIn("786/110/2024", res["Content-Disposition"])
+
+
+class BackupTests(Base):
+    def setUp(self):
+        super().setUp()
+        BusinessSettings.objects.create(
+            name="Biz",
+            abn="1",
+            address="x",
+            phone="1",
+            email="a@b.co",
+            logo="data:image/png;base64,AAAA",
+            github_token="secret-token",
+            github_username="me",
+            github_repo="backups",
+        )
+        self.invoice = Invoice.objects.create(
+            company=self.company, party=self.party, party_name="Guest"
+        )
+        Invoice.objects.filter(pk=self.invoice.pk).update(
+            created_at=datetime(2024, 3, 1, tzinfo=timezone.utc)
+        )
+        self.make_trip(invoice=self.invoice.id)
+
+    def backup(self):
+        with mock.patch("api.views.push_to_github"):
+            return self.client.get("/api/backup/").json()
+
+    def restore(self, data):
+        return self.client.post("/api/restore/", data, format="json")
+
+    def test_round_trip(self):
+        data = self.backup()
+        res = self.restore(data)
+        self.assertEqual(res.status_code, 200, res.data)
+        self.assertEqual(DutySlip.objects.get().party.name, "Guest")
+        self.assertEqual(Invoice.objects.get().created_at.year, 2024)
+        biz = BusinessSettings.objects.get()
+        self.assertEqual(biz.github_token, "secret-token")
+        self.assertEqual(biz.logo, "data:image/png;base64,AAAA")
+        # New records must not collide with restored IDs
+        Company.objects.create(name="C", abn="3")
+        self.make_trip()
+
+    def test_old_backup_without_parties(self):
+        data = self.backup()
+        del data["parties"]
+        for row in data["trips"]:
+            for field in ("base_rate", "extra_km_rate", "extra_hr_rate"):
+                del row[field]
+        res = self.restore(data)
+        self.assertEqual(res.status_code, 200, res.data)
+        self.assertEqual(DutySlip.objects.get().party.name, "Guest")
+        self.assertEqual(Invoice.objects.get().party.name, "Guest")
+        self.assertEqual(DutySlip.objects.get().base_rate, 100)
+
+    def test_old_backup_does_not_bring_back_an_old_token(self):
+        data = self.backup()
+        data["business_settings"][0]["github_token"] = "revoked-token"
+        self.assertEqual(self.restore(data).status_code, 200)
+        self.assertEqual(BusinessSettings.objects.get().github_token, "secret-token")
+
+    def test_old_backup_with_a_blank_name_keeps_the_party(self):
+        self.make_trip()
+        data = self.backup()
+        del data["parties"]
+        data["trips"][0]["party_name"] = ""
+        self.assertEqual(self.restore(data).status_code, 200)
+        self.assertTrue(DutySlip.objects.filter(party__name="Guest").exists())
+
+    def test_failed_restore_changes_nothing(self):
+        data = self.backup()
+        data["trips"][0]["car_id"] = 999999
+        data["trips"][0]["no_such_field"] = 1
+        res = self.restore(data)
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual(DutySlip.objects.count(), 1)
+        self.assertEqual(Party.objects.count(), 1)
+
+    def test_token_is_never_returned(self):
+        self.assertNotIn("secret-token", str(self.backup()))
+        self.assertNotIn("github_token", self.client.get("/api/settings/").data)
+
+    def test_github_restore_only_uses_the_configured_repo(self):
+        for url in (
+            "https://evil.example/x.json",
+            "https://raw.githubusercontent.com/someone/else/x.json",
+            "https://raw.githubusercontent.com/me/backups/../../else/x/main/b.json",
+            "https://raw.githubusercontent.com/me/backups/%2e%2e/%2E%2E/else/b.json",
+        ):
+            with mock.patch("api.views.http_requests.get") as get:
+                res = self.client.post(
+                    "/api/backup/github/restore/",
+                    {"download_url": url},
+                    format="json",
+                )
+            self.assertEqual(res.status_code, 400)
+            get.assert_not_called()

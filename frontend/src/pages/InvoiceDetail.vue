@@ -12,7 +12,7 @@
       </button>
       <div class="page-header">
         <div class="page-header__content">
-          <span class="page-header__eyebrow">Invoice {{ formatSlipId(invoice.id) }}</span>
+          <span class="page-header__eyebrow">Invoice {{ formatSlipId(invoice.id, invoice.created_at) }}</span>
           <h1 class="page-title">
             {{ invoice.party_name }}
           </h1>
@@ -220,7 +220,7 @@
             Date: {{ today }}
           </p>
           <p class="invoice-meta">
-            Ref: #{{ formatSlipId(invoice.id) }}
+            Ref: #{{ formatSlipId(invoice.id, invoice.created_at) }}
           </p>
           <p
             class="invoice-status"
@@ -352,7 +352,7 @@ const { visible: confirmVisible, title: confirmTitle, message: confirmMessage,
 async function deleteInvoice() {
   const ok = await ask({
     title: `Delete "${invoice.value.party_name}"`,
-    message: `This will permanently delete invoice ${formatSlipId(invoice.value.id)} and unassign all its trips. This cannot be undone.`,
+    message: `This will permanently delete invoice ${formatSlipId(invoice.value.id, invoice.value.created_at)} and unassign all its trips. This cannot be undone.`,
     confirmLabel: 'Delete',
   })
   if (!ok) return
@@ -421,9 +421,9 @@ function getOutstationRate(carId) {
 
 function getRateLabel(trip) {
   if (trip.trip_type === 'outstation') {
-    return `${resolvedCurrencySymbol.value}${getOutstationRate(trip.car)}/km`
+    return `${resolvedCurrencySymbol.value}${Number(trip.outstation_rate) ? trip.outstation_rate : getOutstationRate(trip.car)}/km`
   }
-  return `${resolvedCurrencySymbol.value}${getExtraKmRate(trip.car)}/km`
+  return `${resolvedCurrencySymbol.value}${trip.extra_km_rate ?? getExtraKmRate(trip.car)}/km`
 }
 
 function formatTotalHrs(trip) {
@@ -478,7 +478,7 @@ function buildInvoiceHtml() {
   <html>
     <head>
       <meta charset="utf-8">
-      <title>Invoice ${escapeHtml(formatSlipId(invoice.value.id))}</title>
+      <title>Invoice ${escapeHtml(formatSlipId(invoice.value.id, invoice.value.created_at))}</title>
       <style>
         body { font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #111; margin: 0; padding: 32px; background: #fff; }
         .letterhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 28px; padding-bottom: 18px; border-bottom: 2px solid #111; }
@@ -528,7 +528,7 @@ function buildInvoiceHtml() {
         <div class="invoice-title-block">
           <h2 class="invoice-title">INVOICE</h2>
           <p class="invoice-meta">Date: ${escapeHtml(today)}</p>
-          <p class="invoice-meta">Ref: #${escapeHtml(formatSlipId(invoice.value.id))}</p>
+          <p class="invoice-meta">Ref: #${escapeHtml(formatSlipId(invoice.value.id, invoice.value.created_at))}</p>
           <p class="invoice-status">${escapeHtml(invoice.value.status?.toUpperCase())}</p>
           <p class="invoice-status">PAYMENT: ${escapeHtml(invoice.value.payment_status?.toUpperCase())}</p>
         </div>
@@ -609,7 +609,7 @@ async function downloadInvoicePdf() {
     const blobUrl = window.URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = blobUrl
-    link.download = `invoice-${formatSlipId(invoice.value.id)}.pdf`
+    link.download = `invoice-${formatSlipId(invoice.value.id, invoice.value.created_at)}.pdf`
     document.body.appendChild(link)
     link.click()
     link.remove()
@@ -629,7 +629,7 @@ async function downloadInvoiceExcel() {
     const blobUrl = window.URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = blobUrl
-    link.download = `invoice-${formatSlipId(invoice.value.id)}.xlsx`
+    link.download = `invoice-${formatSlipId(invoice.value.id, invoice.value.created_at)}.xlsx`
     document.body.appendChild(link)
     link.click()
     link.remove()
@@ -666,15 +666,20 @@ async function fetchInvoice() {
 async function fetchUnassigned() {
   const res = await api.get('/trips/')
   unassigned.value = res.data.filter(
-    t => !t.invoice && t.party_name === invoice.value.party_name && t.trip_type === invoice.value.invoice_type
+    t => !t.invoice && t.company === invoice.value.company && t.party_name === invoice.value.party_name && t.trip_type === invoice.value.invoice_type
   )
 }
 
 async function bulkAssign() {
   if (selected.value.length === 0) return
-  await api.post(`/invoices/${route.params.id}/assign/`, {
-    trip_ids: selected.value
-  })
+  try {
+    await api.post(`/invoices/${route.params.id}/assign/`, {
+      trip_ids: selected.value
+    })
+  } catch (e) {
+    notify(e.response?.data?.error || 'Failed to assign duty slips.', 'error')
+    return
+  }
   selected.value = []
   await fetchInvoice()
   await fetchUnassigned()

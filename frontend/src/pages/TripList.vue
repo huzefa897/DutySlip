@@ -229,7 +229,7 @@
                     v-if="trip.invoice"
                     class="status-badge status-badge--paid"
                   >
-                    INV-{{ formatSlipId(trip.invoice) }}
+                    INV-{{ formatSlipId(trip.invoice, trip.invoice_created_at) }}
                   </span>
                   <span
                     v-else
@@ -365,7 +365,7 @@
             <td>{{ trip.extra_hrs }}</td>
             <td>{{ currencySymbol }}{{ trip.driver_bhatta }}</td>
             <td>{{ currencySymbol }}{{ trip.parking }}</td>
-            <td>{{ trip.invoice ? formatSlipId(trip.invoice) : 'Unassigned' }}</td>
+            <td>{{ trip.invoice ? formatSlipId(trip.invoice, trip.invoice_created_at) : 'Unassigned' }}</td>
             <td>{{ currencySymbol }}{{ trip.row_total }}</td>
           </tr>
         </tbody>
@@ -532,7 +532,7 @@ function buildPrintHtml() {
       <td>${escapeHtml(trip.extra_hrs)}</td>
       <td>${escapeHtml(`${currencySymbol.value}${trip.driver_bhatta}`)}</td>
       <td>${escapeHtml(`${currencySymbol.value}${trip.parking}`)}</td>
-      <td>${escapeHtml(trip.invoice ? `INV-${formatSlipId(trip.invoice)}` : 'Unassigned')}</td>
+      <td>${escapeHtml(trip.invoice ? `INV-${formatSlipId(trip.invoice, trip.invoice_created_at)}` : 'Unassigned')}</td>
       <td>${escapeHtml(`${currencySymbol.value}${trip.row_total}`)}</td>
     </tr>
   `).join('')
