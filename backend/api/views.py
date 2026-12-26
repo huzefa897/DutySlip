@@ -2,7 +2,7 @@ from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from django.template.loader import render_to_string
-from django.http import HttpResponse, JsonResponse
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from weasyprint import HTML
 from weasyprint.urls import URLFetcher
@@ -11,11 +11,9 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.drawing.image import Image as XLImage
 from openpyxl.worksheet.page import PageMargins
 from io import BytesIO
-from urllib.parse import unquote, urlsplit
+from urllib.parse import urlsplit
 import datetime
-import json
 import base64
-import requests as http_requests
 
 from .models import (
     Company,
@@ -34,7 +32,6 @@ from .serializers import (
     BusinessSettingsSerializer,
     CompanyCarRateSerializer,
 )
-from .backup import get_backup_data, restore_backup
 from .billing.calculators import compute_trip, display_hours
 from .billing.rates import get_car_rates
 from .services import compute_invoice_total
@@ -1326,147 +1323,3 @@ def bulk_export_excel(request):
         f'attachment; filename="invoices-export-{today}.xlsx"'
     )
     return response
-
-
-# ── Backup & Restore ──────────────────────────────────────────
-def push_to_github(biz, data):
-    token = biz.github_token
-    username = biz.github_username
-    repo = biz.github_repo
-    filename = f"backups/{datetime.date.today()}-{datetime.datetime.now().strftime('%H%M%S')}.json"
-    api_url = f"https://api.github.com/repos/{username}/{repo}/contents/{filename}"
-
-    headers = {
-        "Authorization": f"token {token}",
-        "Accept": "application/vnd.github.v3+json",
-    }
-    content = base64.b64encode(json.dumps(data, indent=2).encode("utf-8")).decode(
-        "utf-8"
-    )
-    payload = {
-        "message": f"backup: {datetime.date.today()} {datetime.datetime.now().strftime('%H:%M:%S')}",
-        "content": content,
-    }
-    res = http_requests.put(api_url, headers=headers, json=payload)
-    return res.status_code in [200, 201]
-
-
-@api_view(["GET"])
-def backup_database(request):
-    data = get_backup_data()
-    biz = BusinessSettings.objects.first()
-    if biz and biz.github_token and biz.github_username and biz.github_repo:
-        push_to_github(biz, data)
-    response = JsonResponse(data, json_dumps_params={"indent": 2})
-    response["Content-Disposition"] = (
-        f'attachment; filename="dutyslip-backup-{datetime.date.today()}.json"'
-    )
-    return response
-
-
-def _restore_response(backup):
-    if not isinstance(backup, dict) or backup.get("version") != "1.0":
-        return Response({"error": "Incompatible backup version."}, status=400)
-    try:
-        summary = restore_backup(backup)
-    except Exception as e:
-        return Response(
-            {"error": f"Restore failed, nothing was changed: {e}"}, status=400
-        )
-    return Response({"message": "Restore successful.", "summary": summary})
-
-
-@api_view(["POST"])
-def restore_database(request):
-    try:
-        backup = json.loads(request.body)
-    except json.JSONDecodeError:
-        return Response({"error": "Invalid JSON file."}, status=400)
-    return _restore_response(backup)
-
-
-@api_view(["POST"])
-def push_backup_github(request):
-    biz = BusinessSettings.objects.first()
-    if not biz or not biz.github_token:
-        return Response({"error": "GitHub not configured in settings."}, status=400)
-
-    data = get_backup_data()
-    success = push_to_github(biz, data)
-
-    if success:
-        return Response({"message": "Backup pushed to GitHub successfully."})
-    return Response(
-        {"error": "Failed to push to GitHub. Check your token and repo name."},
-        status=500,
-    )
-
-
-@api_view(["GET"])
-def list_github_backups(request):
-    biz = BusinessSettings.objects.first()
-    if not biz or not biz.github_token:
-        return Response({"error": "GitHub not configured."}, status=400)
-
-    api_url = f"https://api.github.com/repos/{biz.github_username}/{biz.github_repo}/contents/backups"
-    headers = {
-        "Authorization": f"token {biz.github_token}",
-        "Accept": "application/vnd.github.v3+json",
-    }
-
-    res = http_requests.get(api_url, headers=headers)
-    if res.status_code != 200:
-        return Response({"error": "Could not fetch backups from GitHub."}, status=500)
-
-    files = [
-        {
-            "name": f["name"],
-            "path": f["path"],
-            "download_url": f["download_url"],
-            "size": f["size"],
-        }
-        for f in sorted(res.json(), key=lambda x: x["name"], reverse=True)
-    ]
-    return Response(files)
-
-
-@api_view(["POST"])
-def restore_from_github(request):
-    biz = BusinessSettings.objects.first()
-    if not biz or not biz.github_token:
-        return Response({"error": "GitHub not configured."}, status=400)
-
-    download_url = request.data.get("download_url")
-    if not download_url:
-        return Response({"error": "No download_url provided."}, status=400)
-
-    # The token is sent with this request, so only fetch from the configured repo
-    allowed = (
-        f"https://raw.githubusercontent.com/{biz.github_username}/{biz.github_repo}/"
-    )
-    download_url = str(download_url)
-    # ".." segments are collapsed before the request is sent, escaping the repo
-    path = unquote(download_url.split("?")[0])
-    if (
-        not download_url.lower().startswith(allowed.lower())
-        or "\\" in path
-        or any(part in (".", "..") for part in path.split("/"))
-    ):
-        return Response(
-            {"error": "That file is not in your backup repository."}, status=400
-        )
-
-    headers = {
-        "Authorization": f"token {biz.github_token}",
-        "Accept": "application/vnd.github.v3+json",
-    }
-    res = http_requests.get(download_url, headers=headers)
-    if res.status_code != 200:
-        return Response({"error": "Could not download backup from GitHub."}, status=500)
-
-    try:
-        backup = res.json()
-    except Exception:
-        return Response({"error": "Invalid backup file."}, status=400)
-
-    return _restore_response(backup)

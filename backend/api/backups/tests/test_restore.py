@@ -29,7 +29,7 @@ class BackupTests(Base):
         self.make_trip(invoice=self.invoice.id)
 
     def backup(self):
-        with mock.patch("api.views.push_to_github"):
+        with mock.patch("api.backups.views.push_to_github"):
             return self.client.get("/api/backup/").json()
 
     def restore(self, data):
@@ -117,7 +117,7 @@ class BackupTests(Base):
             "https://raw.githubusercontent.com/me/backups/../../else/x/main/b.json",
             "https://raw.githubusercontent.com/me/backups/%2e%2e/%2E%2E/else/b.json",
         ):
-            with mock.patch("api.views.http_requests.get") as get:
+            with mock.patch("api.backups.github.http_requests.get") as get:
                 res = self.client.post(
                     "/api/backup/github/restore/",
                     {"download_url": url},

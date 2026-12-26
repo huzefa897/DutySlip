@@ -28,7 +28,7 @@ arranged, and how to add a new one.
 | 1. Assessment and baseline commit | Done |
 | 2. Contract tests and repository hygiene | Done |
 | 3. Billing package | Done |
-| 4. Backups package | Not started |
+| 4. Backups package | Done |
 | 5. Views, serializers, services by package | Not started |
 | 6. Models by package | Not started |
 | 7. Frontend by feature | Not started |
@@ -170,7 +170,7 @@ restore and GitHub transport. No provider interface.
 - Keep the `api` app label and every class name, so table names, content types
   and permissions don't change.
 - Never edit or rename a migration. `backup.py` imports
-  `api.migrations.0013_dutyslip_rates` by name.
+  `api.migrations.0013_dutyslip_rates` by name (now `backups/restore.py`).
 - After Phase 6: `makemigrations --check` shows nothing, and a fresh database
   migrates from zero.
 
@@ -229,10 +229,8 @@ of this file.
   thresholds, overnight rule, zero rate, stored rate, Excel fallback and
   re-total each made tests fail.
 - Shared fixtures: `api/common/testing.py` and `testing_documents.py`.
-- Tests patch `api.views.HTML`, `api.views.push_to_github`,
-  `api.views.http_requests` and import `api.views.InvoiceURLFetcher` and
-  `api.services`. When that code moves, change only those paths, never the
-  expected values.
+- Tests patch `api.views.HTML` and import `api.views.InvoiceURLFetcher`. When
+  that code moves, change only those paths, never the expected values.
 - Two tests named `test_current_behaviour_...` record listed defects.
 
 ## Notes from Phase 3
@@ -243,6 +241,14 @@ of this file.
 - The invoice Excel now queries the company rate once per slip that has no
   stored base rate, not once per invoice.
 - 63 backend tests pass.
+
+## Notes from Phase 4
+
+- `api/backup.py` is gone. `backups/` has `export`, `restore`, `github` (all
+  GitHub requests) and `views`. Same JSON format and responses.
+- 68 backend tests pass; 5 were added for GitHub restore, the failure
+  responses and unusable files, before the move.
+- GitHub requests have no timeout (unchanged; a separate fix).
 
 ## Authentication branch (separate integration task)
 

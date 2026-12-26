@@ -1,19 +1,16 @@
-"""Build and restore JSON backups of the business data."""
+"""Replace the business data with the contents of a JSON backup."""
 
 import base64
-import datetime
 import io
-import json
 import re
 from importlib import import_module
 
 from django.apps import apps
 from django.core.management.color import no_style
-from django.core.serializers.json import DjangoJSONEncoder
 from django.db import connection, transaction
 from PIL import Image
 
-from .models import (
+from api.models import (
     BusinessSettings,
     Car,
     Company,
@@ -45,25 +42,6 @@ def is_safe_logo(value):
             return True
     except Exception:
         return False
-
-
-def get_backup_data():
-    settings_rows = list(BusinessSettings.objects.values())
-    for row in settings_rows:
-        row.pop("github_token", None)  # never write the secret into a backup
-
-    data = {
-        "version": "1.0",
-        "exported_at": datetime.datetime.now(),
-        "companies": list(Company.objects.values()),
-        "parties": list(Party.objects.values()),
-        "cars": list(Car.objects.values()),
-        "company_car_rates": list(CompanyCarRate.objects.values()),
-        "invoices": list(Invoice.objects.values()),
-        "trips": list(DutySlip.objects.values()),
-        "business_settings": settings_rows,
-    }
-    return json.loads(json.dumps(data, cls=DjangoJSONEncoder))
 
 
 @transaction.atomic

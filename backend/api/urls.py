@@ -1,5 +1,6 @@
 from django.urls import path
 from . import views
+from .backups import views as backup_views
 
 urlpatterns = [
     # Companies
@@ -37,9 +38,9 @@ urlpatterns = [
     # Business Settings
     path("settings/", views.business_settings),
     # Backup and Restore Settings
-    path("backup/", views.backup_database),
-    path("restore/", views.restore_database),
-    path("backup/github/push/", views.push_backup_github),
-    path("backup/github/list/", views.list_github_backups),
-    path("backup/github/restore/", views.restore_from_github),
+    path("backup/", backup_views.backup_database),
+    path("restore/", backup_views.restore_database),
+    path("backup/github/push/", backup_views.push_backup_github),
+    path("backup/github/list/", backup_views.list_github_backups),
+    path("backup/github/restore/", backup_views.restore_from_github),
 ]
