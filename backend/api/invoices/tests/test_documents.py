@@ -65,7 +65,7 @@ class InvoiceDocumentTests(Base):
             self.assertIn(value, html)
 
     def test_bulk_pdf_renders_each_invoice_with_its_values(self):
-        with mock.patch("api.views.HTML") as renderer:
+        with mock.patch("api.invoices.pdf.HTML") as renderer:
             document = renderer.return_value.render.return_value
             document.pages = ["page"]
             document.copy.return_value.write_pdf.return_value = b"%PDF"

@@ -29,7 +29,7 @@ arranged, and how to add a new one.
 | 2. Contract tests and repository hygiene | Done |
 | 3. Billing package | Done |
 | 4. Backups package | Done |
-| 5. Views, serializers, services by package | Not started |
+| 5. Views, serializers, services by package | Done |
 | 6. Models by package | Not started |
 | 7. Frontend by feature | Not started |
 | 8. Verification | Not started |
@@ -55,8 +55,7 @@ arranged, and how to add a new one.
 ## Findings
 
 Structure:
-- `api/views.py` is 1495 lines: HTTP handling, two Excel layouts, PDF
-  rendering, amount-in-words and GitHub calls together.
+- `api/views.py` was 1495 lines mixing everything; Phases 4 and 5 split it.
 - Backend tests were in one file; since Phase 2 they sit in `api/<package>/tests/`.
 - Rates: `billing/rates.py` resolves them; the invoice Excel now uses it too.
 - Hours are worked out twice, both in `billing/calculators.py`:
@@ -229,8 +228,8 @@ of this file.
   thresholds, overnight rule, zero rate, stored rate, Excel fallback and
   re-total each made tests fail.
 - Shared fixtures: `api/common/testing.py` and `testing_documents.py`.
-- Tests patch `api.views.HTML` and import `api.views.InvoiceURLFetcher`. When
-  that code moves, change only those paths, never the expected values.
+- When tested code moves, change only the import and patch paths in tests,
+  never the expected values.
 - Two tests named `test_current_behaviour_...` record listed defects.
 
 ## Notes from Phase 3
@@ -249,6 +248,21 @@ of this file.
 - 68 backend tests pass; 5 were added for GitHub restore, the failure
   responses and unusable files, before the move.
 - GitHub requests have no timeout (unchanged; a separate fix).
+
+## Notes from Phase 5
+
+- `api/views.py`, `serializers.py` and `services.py` are gone; each package has
+  its own. `urls.py` is still the one URL list.
+- `duty_slips/services.py` creates, updates, deletes and re-totals. No package
+  below `invoices` imports it.
+- Helpers made public where they cross modules: `amount_to_words`,
+  `currency_symbol`, `invoice_reference`, `build_invoice_sheet`,
+  `build_trips_sheet`, `build_invoice_html`.
+- `common/money.py` holds amount in words and the one currency-symbol rule.
+- 76 backend tests pass; 8 were added for error responses, car and company
+  create/update, and logo upload, before the move.
+- A real PDF render is not covered by tests (the renderer is mocked). Check it
+  in Phase 8.
 
 ## Authentication branch (separate integration task)
 

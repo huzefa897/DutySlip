@@ -5,7 +5,7 @@ from django.test import SimpleTestCase
 
 from api.common.testing import PNG_LOGO, Base
 from api.models import Invoice
-from api.views import InvoiceURLFetcher
+from api.invoices.pdf import InvoiceURLFetcher
 
 
 class InvoiceReferenceTests(Base):

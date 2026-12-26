@@ -26,3 +26,18 @@ class CompanyContractTests(Base):
             )
             response = self.client.post(url, {"name": "Guest"}, format="json")
             self.assertEqual(response.status_code, 200)
+
+    def test_create_update_invalid_and_missing(self):
+        url = "/api/companies/"
+        created = self.client.post(url, {"name": "C", "abn": "3"}, format="json")
+        self.assertEqual(created.status_code, 201)
+        detail = f"{url}{created.data['id']}/"
+        changed = self.client.put(detail, {"name": "Z", "abn": "3"}, format="json")
+        self.assertEqual((changed.status_code, changed.data["name"]), (200, "Z"))
+        self.assertIn("name", self.client.post(url, {}, format="json").data)
+        self.assertEqual(self.client.put(detail, {}, format="json").status_code, 400)
+        self.assertEqual(self.client.delete(detail).status_code, 204)
+        missing = self.client.get(detail)
+        self.assertEqual(
+            (missing.status_code, missing.data["error"]), (404, "Company not found")
+        )
