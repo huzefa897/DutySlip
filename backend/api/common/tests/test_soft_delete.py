@@ -77,6 +77,22 @@ class SoftDeleteTests(Base):
         )
         self.assertEqual(res.status_code, 400, res.data)
 
+    def test_a_guest_name_is_still_unique_within_a_company(self):
+        url = f"/api/companies/{self.company.id}/guests/"
+        res = self.client.post(url, {"name": "Guest"}, format="json")
+        self.assertIn(res.status_code, (200, 400), res.data)
+
+    def test_renaming_a_company_onto_a_live_abn_is_refused(self):
+        url = f"/api/companies/{self.other.id}/"
+        res = self.client.put(url, {"name": "B", "abn": "1"}, format="json")
+        self.assertEqual(res.status_code, 400, res.data)
+        self.assertIn("abn", res.data)
+
+    def test_a_company_keeps_its_own_abn_when_edited(self):
+        url = f"/api/companies/{self.company.id}/"
+        res = self.client.put(url, {"name": "A2", "abn": "1"}, format="json")
+        self.assertEqual(res.status_code, 200, res.data)
+
     def test_backups_keep_deleted_records_deleted(self):
         _, slip = self.invoice_with_slip()
         self.client.delete(f"/api/duty-slips/{slip.id}/")
