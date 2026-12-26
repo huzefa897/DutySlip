@@ -19,7 +19,7 @@
             class="btn-cancel text-xl leading-none"
             @click="$emit('close')"
           >
-            ×
+            <X :size="18" />
           </button>
         </div>
 
@@ -327,6 +327,7 @@
 </template>
 
 <script setup>
+import { X } from '@lucide/vue'
 import { computed, ref, onMounted, watch } from 'vue'
 import api from '../api'
 import { currencySymbol } from '../store/currency'

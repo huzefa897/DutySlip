@@ -134,12 +134,11 @@
         </div>
       </section>
 
-      <p
+      <SkeletonList
         v-if="loading"
-        class="empty-text"
-      >
-        Loading...
-      </p>
+        :height="48"
+        :rows="8"
+      />
 
       <p
         v-else-if="filteredTrips.length === 0"
@@ -249,39 +248,13 @@
           </table>
         </div>
 
-        <div
-          v-if="filteredTrips.length > 0"
-          class="pagination-row p-4"
-        >
-          <p class="pagination-info">
-            Showing {{ pageStart }}-{{ pageEnd }} of {{ filteredTrips.length }}
-          </p>
-          <button
-            class="btn-page"
-            :disabled="!hasPrev"
-            @click="prevPage"
-          >
-            Previous
-          </button>
-          <div class="page-numbers">
-            <button
-              v-for="page in totalPages"
-              :key="page"
-              class="btn-page-number"
-              :class="{ 'btn-page-number--active': page === currentPage }"
-              @click="goToPage(page)"
-            >
-              {{ page }}
-            </button>
-          </div>
-          <button
-            class="btn-page"
-            :disabled="!hasNext"
-            @click="nextPage"
-          >
-            Next
-          </button>
-        </div>
+        <PaginationBar
+          :page="currentPage"
+          :total="filteredTrips.length"
+          :page-start="pageStart"
+          :page-end="pageEnd"
+          @update:page="goToPage"
+        />
       </section>
     </div>
 
@@ -406,6 +379,8 @@
 </template>
 
 <script setup>
+import SkeletonList from '../components/SkeletonList.vue'
+import PaginationBar from '../components/PaginationBar.vue'
 import { ref, computed, onMounted } from 'vue'
 import api from '../api'
 import { currencySymbol } from '../store/currency'
@@ -724,14 +699,9 @@ function clearFilters() {
 const {
   paginated: paginatedTrips,
   currentPage,
-  totalPages,
   pageStart,
   pageEnd,
-  hasPrev,
-  hasNext,
   goToPage,
-  prevPage,
-  nextPage,
 } = usePagination(filteredTrips)
 
 async function fetchTrips() {

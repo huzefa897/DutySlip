@@ -45,10 +45,11 @@
                     aria-label="Toggle invoice item details"
                     @click="toggleTripExpanded(trip.id)"
                   >
-                    <span
+                    <ChevronDown
+                      :size="16"
                       class="expand-arrow"
                       :class="{ 'expand-arrow--open': isTripExpanded(trip.id) }"
-                    >⌄</span>
+                    />
                   </button>
                   <RowActionMenu
                     @edit="$emit('edit', trip)"
@@ -157,6 +158,7 @@
 </template>
 
 <script setup>
+import { ChevronDown } from '@lucide/vue'
 import { ref } from 'vue'
 import RowActionMenu from './RowActionMenu.vue'
 

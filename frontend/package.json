@@ -3,6 +3,22 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "nx": {
+    "targets": {
+      "serve": {
+        "defaultConfiguration": "development",
+        "configurations": {
+          "development": {}
+        }
+      },
+      "build": {
+        "defaultConfiguration": "production",
+        "configurations": {
+          "production": {}
+        }
+      }
+    }
+  },
   "scripts": {
     "dev": "vite",
     "serve": "vite",
@@ -11,8 +27,11 @@
     "lint": "eslint . --ext .js,.vue --fix"
   },
   "dependencies": {
+    "@lucide/vue": "^1.96.0",
     "axios": "^1.14.0",
+    "reka-ui": "^2.13.1",
     "vue": "^3.5.30",
+    "vue-content-loader": "^2.0.1",
     "vue-router": "^5.0.4"
   },
   "devDependencies": {

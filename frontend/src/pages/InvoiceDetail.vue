@@ -8,7 +8,8 @@
         class="back-btn"
         @click="$router.back()"
       >
-        ← Back
+        <ArrowLeft :size="16" />
+        Back
       </button>
       <div class="page-header">
         <div class="page-header__content">
@@ -167,7 +168,7 @@
         </p>
         <div class="selection-list">
           <label
-            v-for="trip in unassigned"
+            v-for="trip in paginatedUnassigned"
             :key="trip.id"
             class="selection-item"
           >
@@ -182,6 +183,13 @@
             </span>
           </label>
         </div>
+        <PaginationBar
+          :page="currentPage"
+          :total="unassigned.length"
+          :page-start="pageStart"
+          :page-end="pageEnd"
+          @update:page="goToPage"
+        />
       </section>
     </div>
 
@@ -299,12 +307,15 @@
     <!-- ── END PRINT VIEW ─────────────────────────────────────────── -->
   </div>
 
-  <p
+  <div
     v-else
-    class="text-gray-500 text-sm"
+    class="page"
   >
-    Loading...
-  </p>
+    <SkeletonList
+      :height="96"
+      :rows="4"
+    />
+  </div>
 
   <!-- Modal -->
   <TripFormModal
@@ -330,6 +341,10 @@
 </template>
 
 <script setup>
+import { ArrowLeft } from '@lucide/vue'
+import SkeletonList from '../components/SkeletonList.vue'
+import PaginationBar from '../components/PaginationBar.vue'
+import { usePagination } from '../composables/usePagination'
 import { ref, onMounted, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import api from '../api'
@@ -385,6 +400,14 @@ const editingTrip = ref(null)
 const route = useRoute()
 const invoice = ref(null)
 const unassigned = ref([])
+
+const {
+  paginated: paginatedUnassigned,
+  currentPage,
+  pageStart,
+  pageEnd,
+  goToPage,
+} = usePagination(unassigned)
 const selected = ref([])
 const showModal = ref(false)
 const cars = ref([])

@@ -11,7 +11,7 @@
       aria-label="Open row actions"
       @click.stop="toggleMenu"
     >
-      ⋮
+      <EllipsisVertical :size="16" />
     </button>
 
     <Teleport to="body">
@@ -56,6 +56,7 @@
 </template>
 
 <script setup>
+import { EllipsisVertical } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
 defineProps({ showPrint: { type: Boolean, default: false } })

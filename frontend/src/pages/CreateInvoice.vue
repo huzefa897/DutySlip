@@ -4,7 +4,8 @@
       class="back-btn self-start"
       @click="$router.back()"
     >
-      ← Back
+      <ArrowLeft :size="16" />
+      Back
     </button>
     <div class="w-full max-w-4xl">
       <div class="page-header">
@@ -105,6 +106,7 @@
 </template>
 
 <script setup>
+import { ArrowLeft } from '@lucide/vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../api'

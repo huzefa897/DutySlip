@@ -4,7 +4,8 @@
       class="back-btn"
       @click="$router.back()"
     >
-      ← Back
+      <ArrowLeft :size="16" />
+      Back
     </button>
 
     <div class="page-header">
@@ -25,12 +26,10 @@
       </router-link>
     </div>
 
-    <div
+    <SkeletonList
       v-if="loading"
-      class="empty-text"
-    >
-      Loading...
-    </div>
+      :height="56"
+    />
 
     <section
       v-else
@@ -164,6 +163,8 @@
 </template>
 
 <script setup>
+import { ArrowLeft } from '@lucide/vue'
+import SkeletonList from '../components/SkeletonList.vue'
 import { ref, onMounted } from 'vue'
 import api from '../api'
 import { notify } from '../store/notification'

@@ -106,6 +106,7 @@
 @layer components {
   .app-shell {
     min-height: 100vh;
+    padding-top: 12px;
     background:
       linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0)),
       var(--app-bg);
@@ -124,7 +125,7 @@
   .app-main {
     width: min(1400px, 100%);
     margin: 0 auto;
-    padding: 2rem 2rem 120px;
+    padding: 2rem;
   }
 
   .app-route-view {
@@ -178,12 +179,11 @@
   }
 
   .floating-nav {
-    position: fixed;
-    left: 50%;
-    bottom: 24px;
+    position: sticky;
+    top: 12px;
     z-index: 50;
     width: min(760px, calc(100% - 16px));
-    transform: translateX(-50%);
+    margin: 0 auto;
   }
 
   .floating-nav__inner {
@@ -941,6 +941,22 @@
     padding-top: 0.5rem;
   }
 
+  .inline-icon {
+    display: inline-block;
+    vertical-align: -0.15em;
+  }
+
+  .pagination-ellipsis {
+    align-self: center;
+    color: var(--text-muted);
+  }
+
+  .skeleton-list:not(.stats-grid) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
   .pagination-info,
   .filter-count,
   .file-name,
@@ -1495,7 +1511,7 @@
 
 @media (max-width: 767px) {
   .app-main {
-    padding: 1.25rem 1rem 118px;
+    padding: 1.25rem 1rem;
   }
 
   .filters-grid,

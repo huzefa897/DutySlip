@@ -26,7 +26,17 @@
       </div>
     </div>
 
-    <div class="stats-grid">
+    <SkeletonList
+      v-if="loading"
+      :height="112"
+      :rows="4"
+      grid
+    />
+
+    <div
+      v-else
+      class="stats-grid"
+    >
       <div class="stat-card">
         <p class="stat-label">
           Revenue This Month
@@ -83,12 +93,20 @@
             to="/invoices"
             class="view-all"
           >
-            View all →
+            View all <ArrowRight
+              :size="14"
+              class="inline-icon"
+            />
           </router-link>
         </div>
 
+        <SkeletonList
+          v-if="loading"
+          :height="64"
+          :rows="3"
+        />
         <p
-          v-if="recentSlips.length === 0"
+          v-else-if="recentSlips.length === 0"
           class="empty-text"
         >
           No invoices yet.
@@ -131,12 +149,20 @@
             to="/duty-slips"
             class="view-all"
           >
-            View all →
+            View all <ArrowRight
+              :size="14"
+              class="inline-icon"
+            />
           </router-link>
         </div>
 
+        <SkeletonList
+          v-if="loading"
+          :height="64"
+          :rows="3"
+        />
         <p
-          v-if="recentTrips.length === 0"
+          v-else-if="recentTrips.length === 0"
           class="empty-text"
         >
           No duty slips yet.
@@ -179,6 +205,8 @@
 </template>
 
 <script setup>
+import { ArrowRight } from '@lucide/vue'
+import SkeletonList from '../components/SkeletonList.vue'
 import { ref, computed, onMounted } from 'vue'
 import api from '../api'
 import { currencySymbol } from '../store/currency'
@@ -188,6 +216,7 @@ import PaymentStatusBadge from '../components/PaymentStatusBadge.vue'
 const allSlips  = ref([])
 const allTrips  = ref([])
 const bizName   = ref('')
+const loading   = ref(true)
 
 const today = new Date().toLocaleDateString('en-AU', {
   weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
@@ -218,13 +247,17 @@ const stats = computed(() => {
 })
 
 onMounted(async () => {
-  const [slipsRes, tripsRes, settingsRes] = await Promise.all([
-    api.get('/invoices/'),
-    api.get('/trips/'),
-    api.get('/settings/'),
-  ])
-  allSlips.value  = slipsRes.data
-  allTrips.value  = tripsRes.data
-  bizName.value   = settingsRes.data?.name || ''
+  try {
+    const [slipsRes, tripsRes, settingsRes] = await Promise.all([
+      api.get('/invoices/'),
+      api.get('/trips/'),
+      api.get('/settings/'),
+    ])
+    allSlips.value  = slipsRes.data
+    allTrips.value  = tripsRes.data
+    bizName.value   = settingsRes.data?.name || ''
+  } finally {
+    loading.value = false
+  }
 })
 </script>

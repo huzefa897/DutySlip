@@ -104,12 +104,10 @@
       </div>
     </section>
 
-    <p
+    <SkeletonList
       v-if="loading"
-      class="empty-text"
-    >
-      Loading invoices...
-    </p>
+      :height="96"
+    />
     <p
       v-else-if="filteredInvoices.length === 0"
       class="empty-text"
@@ -211,39 +209,13 @@
       </div>
     </div>
 
-    <div
-      v-if="filteredInvoices.length > 0"
-      class="pagination-row"
-    >
-      <p class="pagination-info">
-        Showing {{ pageStart }}-{{ pageEnd }} of {{ filteredInvoices.length }}
-      </p>
-      <button
-        class="btn-page"
-        :disabled="!hasPrev"
-        @click="prevPage"
-      >
-        Previous
-      </button>
-      <div class="page-numbers">
-        <button
-          v-for="page in totalPages"
-          :key="page"
-          class="btn-page-number"
-          :class="{ 'btn-page-number--active': page === currentPage }"
-          @click="goToPage(page)"
-        >
-          {{ page }}
-        </button>
-      </div>
-      <button
-        class="btn-page"
-        :disabled="!hasNext"
-        @click="nextPage"
-      >
-        Next
-      </button>
-    </div>
+    <PaginationBar
+      :page="currentPage"
+      :total="filteredInvoices.length"
+      :page-start="pageStart"
+      :page-end="pageEnd"
+      @update:page="goToPage"
+    />
 
     <ConfirmDialog
       :visible="confirmVisible"
@@ -258,6 +230,8 @@
 </template>
 
 <script setup>
+import SkeletonList from '../components/SkeletonList.vue'
+import PaginationBar from '../components/PaginationBar.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../api'
@@ -409,14 +383,9 @@ function clearFilters() {
 const {
   paginated: paginatedInvoices,
   currentPage,
-  totalPages,
   pageStart,
   pageEnd,
-  hasPrev,
-  hasNext,
   goToPage,
-  prevPage,
-  nextPage,
 } = usePagination(filteredInvoices)
 
 async function fetchData() {

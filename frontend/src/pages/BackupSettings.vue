@@ -4,7 +4,8 @@
       class="back-btn"
       @click="$router.back()"
     >
-      ← Back
+      <ArrowLeft :size="16" />
+      Back
     </button>
 
     <div class="page-header">
@@ -34,7 +35,10 @@
             download
             class="btn-secondary"
           >
-            ⬇ Download + Push
+            <Download
+              :size="14"
+              class="inline-icon"
+            /> Download + Push
           </a>
           <button
             type="button"
@@ -42,7 +46,10 @@
             class="btn-secondary"
             @click="pushToGithub"
           >
-            {{ pushing ? 'Pushing...' : '⬆ Push to GitHub Only' }}
+            <Upload
+              :size="14"
+              class="inline-icon"
+            /> {{ pushing ? 'Pushing...' : 'Push to GitHub Only' }}
           </button>
         </div>
       </div>
@@ -58,15 +65,24 @@
           class="btn-secondary mb-3"
           @click="fetchGithubBackups"
         >
-          {{ loadingBackups ? 'Loading...' : '↻ Load GitHub Backups' }}
+          <RefreshCw
+            :size="14"
+            class="inline-icon"
+          /> {{ loadingBackups ? 'Loading...' : 'Load GitHub Backups' }}
         </button>
 
+        <SkeletonList
+          v-if="loadingBackups"
+          :height="48"
+          :rows="3"
+        />
+
         <div
-          v-if="githubBackups.length > 0"
+          v-else-if="githubBackups.length > 0"
           class="backup-list"
         >
           <div
-            v-for="backup in githubBackups"
+            v-for="backup in paginatedBackups"
             :key="backup.name"
             class="backup-item"
           >
@@ -85,6 +101,13 @@
               Restore
             </button>
           </div>
+          <PaginationBar
+            :page="currentPage"
+            :total="githubBackups.length"
+            :page-start="pageStart"
+            :page-end="pageEnd"
+            @update:page="goToPage"
+          />
         </div>
 
         <p
@@ -104,7 +127,10 @@
           Upload a previously exported JSON backup.
         </p>
         <p class="card-warn">
-          ⚠ This will replace ALL existing data.
+          <TriangleAlert
+            :size="14"
+            class="inline-icon"
+          /> This will replace ALL existing data.
         </p>
         <div class="card-actions">
           <input
@@ -198,6 +224,10 @@
 </template>
 
 <script setup>
+import { ArrowLeft, Download, RefreshCw, TriangleAlert, Upload } from '@lucide/vue'
+import SkeletonList from '../components/SkeletonList.vue'
+import PaginationBar from '../components/PaginationBar.vue'
+import { usePagination } from '../composables/usePagination'
 import { ref, onMounted } from 'vue'
 import api from '../api'
 import { notify } from '../store/notification'
@@ -212,6 +242,14 @@ const pushing         = ref(false)
 const loadingBackups  = ref(false)
 const backupsLoaded   = ref(false)
 const githubBackups   = ref([])
+
+const {
+  paginated: paginatedBackups,
+  currentPage,
+  pageStart,
+  pageEnd,
+  goToPage,
+} = usePagination(githubBackups)
 const backupFile      = ref(null)
 const backupFileInput = ref(null)
 const restoring       = ref(false)

@@ -4,7 +4,8 @@
       class="back-btn"
       @click="$router.back()"
     >
-      ← Back
+      <ArrowLeft :size="16" />
+      Back
     </button>
 
     <div class="page-header">
@@ -22,12 +23,7 @@
       </button>
     </div>
 
-    <p
-      v-if="loading"
-      class="empty-text"
-    >
-      Loading...
-    </p>
+    <SkeletonList v-if="loading" />
     <p
       v-else-if="companies.length === 0"
       class="empty-text"
@@ -40,7 +36,7 @@
       class="card-list"
     >
       <div
-        v-for="company in companies"
+        v-for="company in paginatedCompanies"
         :key="company.id"
         class="table-card overflow-hidden"
       >
@@ -59,7 +55,12 @@
               class="clear-filters"
               @click="toggleRates(company)"
             >
-              {{ expandedCompany === company.id ? 'Hide Rates ↑' : 'Car Rates ↓' }}
+              {{ expandedCompany === company.id ? 'Hide Rates' : 'Car Rates' }}
+              <component
+                :is="expandedCompany === company.id ? ChevronUp : ChevronDown"
+                :size="14"
+                class="inline-icon"
+              />
             </button>
             <RowActionMenu
               @edit="openEdit(company)"
@@ -189,6 +190,14 @@
       </div>
     </div>
 
+    <PaginationBar
+      :page="currentPage"
+      :total="companies.length"
+      :page-start="pageStart"
+      :page-end="pageEnd"
+      @update:page="goToPage"
+    />
+
     <!-- Company Modal -->
     <Teleport to="body">
       <div
@@ -205,7 +214,7 @@
               class="btn-cancel text-xl leading-none"
               @click="closeModal"
             >
-              ×
+              <X :size="18" />
             </button>
           </div>
           <form
@@ -269,6 +278,10 @@
 </template>
 
 <script setup>
+import { ArrowLeft, ChevronDown, ChevronUp, X } from '@lucide/vue'
+import SkeletonList from '../components/SkeletonList.vue'
+import PaginationBar from '../components/PaginationBar.vue'
+import { usePagination } from '../composables/usePagination'
 import { ref, onMounted } from 'vue'
 import api from '../api'
 import { notify } from '../store/notification'
@@ -280,6 +293,14 @@ import RowActionMenu from '../components/RowActionMenu.vue'
 const { visible: confirmVisible, title: confirmTitle, message: confirmMessage,
         confirmLabel, destructive, ask, onConfirm, onCancel } = useConfirm()
 const companies = ref([])
+
+const {
+  paginated: paginatedCompanies,
+  currentPage,
+  pageStart,
+  pageEnd,
+  goToPage,
+} = usePagination(companies)
 const cars = ref([])
 const loading = ref(true)
 const showModal = ref(false)

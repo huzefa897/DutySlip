@@ -1,5 +1,7 @@
 <template>
   <div class="app-shell">
+    <BottomNav />
+
     <Transition name="banner-slide">
       <div
         v-if="notification.message.value"
@@ -13,7 +15,7 @@
           class="text-lg leading-none opacity-60 hover:opacity-100 transition-opacity"
           @click="clearNotification"
         >
-          ×
+          <X :size="18" />
         </button>
       </div>
     </Transition>
@@ -34,12 +36,11 @@
         </Transition>
       </router-view>
     </main>
-
-    <BottomNav />
   </div>
 </template>
 
 <script setup>
+import { X } from '@lucide/vue'
 import { onMounted } from 'vue'
 import BottomNav from './components/BottomNav.vue'
 import { notification, clearNotification } from './store/notification'
