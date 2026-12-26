@@ -118,7 +118,7 @@
             />
             <span>
               <strong>{{ [draft.data.companyName, draft.data.form?.guest_name].filter(Boolean).join(' - ') }}</strong>
-              <small>{{ draft.data.form?.date }}</small>
+              <small>{{ formatDate(draft.data.form?.date) }}</small>
             </span>
           </router-link>
           <p
@@ -146,6 +146,7 @@
 </template>
 
 <script setup>
+import { formatDate } from '../shared/utils/date'
 import { onUnmounted, ref, watch, watchEffect } from 'vue'
 import { Building2, Car, ChevronDown, House, PanelLeftClose, PanelLeftOpen, Plus, Settings } from '@lucide/vue'
 import DutySlipIcon from '../features/duty-slips/components/DutySlipIcon.vue'

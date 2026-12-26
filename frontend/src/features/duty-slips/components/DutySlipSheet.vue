@@ -85,6 +85,7 @@
 </template>
 
 <script setup>
+import { formatDate } from '../../../shared/utils/date'
 import { computed } from 'vue'
 import { documentSymbol } from '../../../shared/stores/currency'
 
@@ -97,7 +98,7 @@ const symbol = computed(() => documentSymbol(props.business))
 
 const businessWords = computed(() => (props.business.name || '').split(/\s+/).filter(Boolean))
 const contact = computed(() => [props.business.phone, props.business.email].filter(Boolean).join(' · '))
-const date = computed(() => props.dutySlip.date.split('-').reverse().join('/'))
+const date = computed(() => formatDate(props.dutySlip.date))
 
 const time = value => value?.slice(0, 5) || ''
 const amount = value => (Number(value) ? `${symbol.value}${value}` : '')

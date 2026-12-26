@@ -50,19 +50,17 @@
             <slot />
             <label class="filter-popover__field">
               From
-              <input
+              <DateInput
                 v-model="filters.date_from"
-                type="date"
                 class="input"
-              >
+              />
             </label>
             <label class="filter-popover__field">
               To
-              <input
+              <DateInput
                 v-model="filters.date_to"
-                type="date"
                 class="input"
-              >
+              />
             </label>
             <button
               v-if="isFiltering"
@@ -129,6 +127,7 @@
 </template>
 
 <script setup>
+import DateInput from './DateInput.vue'
 import { ChevronLeft, Search, SlidersHorizontal } from '@lucide/vue'
 import {
   CollapsibleContent, CollapsibleRoot, CollapsibleTrigger,

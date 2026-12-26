@@ -79,7 +79,7 @@
               >
                 <td class="data-table__select">
                   <SelectBox
-                    :label="`Select duty slip of ${dutySlip.guest_name}, ${dutySlip.date}`"
+                    :label="`Select duty slip of ${dutySlip.guest_name}, ${formatDate(dutySlip.date)}`"
                     :checked="selectedDutySlipIds.includes(dutySlip.id)"
                     @change="toggleDutySlip(dutySlip.id, $event)"
                   />
@@ -88,7 +88,7 @@
                   class="data-table__numeric data-table__muted"
                   data-label="Date"
                 >
-                  {{ dutySlip.date }}
+                  {{ formatDate(dutySlip.date) }}
                 </td>
                 <td data-label="Company">
                   <span class="cell-title">{{ dutySlip.company_name }}</span>
@@ -268,7 +268,7 @@
             v-for="dutySlip in dutySlipsToPrint"
             :key="dutySlip.id"
           >
-            <td>{{ dutySlip.date }}</td>
+            <td>{{ formatDate(dutySlip.date) }}</td>
             <td>{{ formatDutyType(dutySlip.duty_type) }}</td>
             <td>{{ dutySlip.guest_name }}</td>
             <td>{{ dutySlip.company_name }}</td>
@@ -325,6 +325,7 @@
 </template>
 
 <script setup>
+import { formatDate } from '../../../shared/utils/date'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { FileQuestionMark, ScrollText } from '@lucide/vue'
@@ -415,13 +416,7 @@ const allVisibleSelected = computed(() =>
   paginatedDutySlips.value.every(t => selectedDutySlipIds.value.includes(t.id))
 )
 
-const printDate = computed(() =>
-  new Date().toLocaleDateString('en-AU', {
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-  })
-)
+const printDate = computed(() => formatDate(new Date()))
 
 const printFilterSummary = computed(() => {
   const parts = []
@@ -429,8 +424,8 @@ const printFilterSummary = computed(() => {
   if (search) parts.push(`Search${scope ? ` by ${scope}` : ''}: ${search}`)
   if (duty_type) parts.push(`Type: ${formatDutyType(duty_type)}`)
   if (invoice) parts.push(invoice === 'assigned' ? 'Assigned' : 'Unassigned')
-  if (filters.value.date_from) parts.push(`From: ${filters.value.date_from}`)
-  if (filters.value.date_to) parts.push(`To: ${filters.value.date_to}`)
+  if (filters.value.date_from) parts.push(`From: ${formatDate(filters.value.date_from)}`)
+  if (filters.value.date_to) parts.push(`To: ${formatDate(filters.value.date_to)}`)
   return parts.join(' | ')
 })
 
@@ -538,7 +533,7 @@ async function assignDutySlip(invoiceId) {
   const slip = assigningDutySlip.value
   const ok = await ask({
     title: 'Assign Duty Slip',
-    message: `Add ${slip.guest_name}'s duty slip of ${slip.date} to this invoice?`,
+    message: `Add ${slip.guest_name}'s duty slip of ${formatDate(slip.date)} to this invoice?`,
     confirmLabel: 'Assign',
     destructive: false,
   })

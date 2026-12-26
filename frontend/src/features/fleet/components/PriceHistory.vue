@@ -17,7 +17,7 @@
         <p class="price-history__what">
           {{ entry.company_name ? `${entry.company_name} rate` : 'Car price' }} {{ entry.action }}
           <span class="price-history__when">
-            {{ new Date(entry.at).toLocaleDateString('en-GB') }} · {{ entry.user || 'Unknown user' }}
+            {{ formatDate(new Date(entry.at)) }} · {{ entry.user || 'Unknown user' }}
           </span>
         </p>
         <p
@@ -32,6 +32,7 @@
 </template>
 
 <script setup>
+import { formatDate } from '../../../shared/utils/date'
 import { currencySymbol } from '../../../shared/stores/currency'
 import { rateFields } from '../rateFields'
 

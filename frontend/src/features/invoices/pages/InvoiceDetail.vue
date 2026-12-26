@@ -107,7 +107,7 @@
               class="accent-[var(--ink)]"
             >
             <span class="data-table__muted">
-              {{ dutySlip.date }} · {{ dutySlip.car_name }} · {{ currencySymbol }}{{ dutySlip.amount }}
+              {{ formatDate(dutySlip.date) }} · {{ dutySlip.car_name }} · {{ currencySymbol }}{{ dutySlip.amount }}
             </span>
           </label>
         </div>
@@ -155,6 +155,7 @@
 </template>
 
 <script setup>
+import { formatDate } from '../../../shared/utils/date'
 import { totalHours } from '../../duty-slips/totalHours'
 import ActionBar from '../../../shared/components/ActionBar.vue'
 import ExportMenu from '../components/ExportMenu.vue'

@@ -20,7 +20,7 @@
           </span>
           <span class="invoice-item__name">{{ dutySlip.guest_name }} - {{ dutySlip.car_name }}</span>
           <span class="invoice-item__meta">
-            {{ dutySlip.date.split('-').reverse().join('/') }} · {{ symbol }}{{ dutySlip.amount }}
+            {{ formatDate(dutySlip.date) }} · {{ symbol }}{{ dutySlip.amount }}
           </span>
           <ChevronDown
             :size="18"
@@ -43,6 +43,7 @@
 </template>
 
 <script setup>
+import { formatDate } from '../../../shared/utils/date'
 import { computed } from 'vue'
 import { ChevronDown } from '@lucide/vue'
 import { AccordionContent, AccordionHeader, AccordionItem, AccordionRoot, AccordionTrigger } from 'reka-ui'

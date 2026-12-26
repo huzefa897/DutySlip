@@ -17,7 +17,7 @@ describe('duty slip filters', () => {
     expect(ids({})).toEqual([1, 2])
   })
 
-  it.each([['ann', 1], ['globex', 2], ['ute', 2], ['01/04/2026', 1], ['2026-04-02', 2]])(
+  it.each([['ann', 1], ['globex', 2], ['ute', 2], ['01/04/2026', 1], ['01042026', 1], ['2026-04-02', 2]])(
     'searches everything when no badge is picked: %s', (search, id) => {
       expect(ids({ search })).toEqual([id])
     })

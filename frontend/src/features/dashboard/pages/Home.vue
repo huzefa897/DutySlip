@@ -104,7 +104,7 @@
                 {{ slip.guest_name }}
               </p>
               <p class="card-meta">
-                {{ slip.company_name }} · {{ slip.created_at?.slice(0, 10) }}
+                {{ slip.company_name }} · {{ formatDate(slip.created_at) }}
               </p>
             </div>
             <div class="card-right">
@@ -160,7 +160,7 @@
                 {{ dutySlip.guest_name }}
               </p>
               <p class="card-meta">
-                {{ dutySlip.date }} · {{ dutySlip.car_name }}
+                {{ formatDate(dutySlip.date) }} · {{ dutySlip.car_name }}
               </p>
             </div>
             <div class="card-right">
@@ -186,6 +186,7 @@
 </template>
 
 <script setup>
+import { formatDate } from '../../../shared/utils/date'
 import { ArrowRight } from '@lucide/vue'
 import SkeletonList from '../../../shared/components/SkeletonList.vue'
 import { ref, computed, onMounted } from 'vue'

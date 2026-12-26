@@ -36,7 +36,7 @@ describe('drafts in the sidebar', () => {
     expect(api.get).not.toHaveBeenCalled()
 
     await toggle(wrapper)
-    expect(links(wrapper).map(l => l.text())).toEqual(['Other Co2026-05-01', 'Acme - Ann2026-05-01'])
+    expect(links(wrapper).map(l => l.text())).toEqual(['Other Co01/05/2026', 'Acme - Ann01/05/2026'])
     expect(links(wrapper)[1].attributes('href')).toBe('/duty-slips/create/trip?draft=a')
 
     await removeDraft('b')

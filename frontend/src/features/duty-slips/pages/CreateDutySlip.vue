@@ -88,13 +88,12 @@
             <div class="modal-form-grid">
               <div class="field">
                 <label class="label">Date</label>
-                <input
+                <DateInput
                   v-model="form.date"
-                  type="date"
                   name="date"
                   required
                   class="field-control"
-                >
+                />
               </div>
 
               <div class="field">
@@ -378,6 +377,8 @@
 </template>
 
 <script setup>
+import DateInput from '../../../shared/components/DateInput.vue'
+import { formatDate } from '../../../shared/utils/date'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog.vue'
 import { useConfirm } from '../../../shared/composables/useConfirm'
 import SkeletonList from '../../../shared/components/SkeletonList.vue'
@@ -497,7 +498,7 @@ const chosen = computed(() => [
   company.value?.name,
   ...(step.value === 3 ? [
     form.value.guest_name,
-    form.value.date,
+    formatDate(form.value.date),
     regular.value ? 'Regular' : 'Outstation',
     cars.value.find(c => c.id === form.value.car)?.name,
   ] : []),

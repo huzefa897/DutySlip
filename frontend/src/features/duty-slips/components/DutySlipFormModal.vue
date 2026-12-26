@@ -93,12 +93,11 @@
 
               <div class="field">
                 <label class="label">Date</label>
-                <input
+                <DateInput
                   v-model="form.date"
-                  type="date"
                   required
                   class="field-control"
-                >
+                />
               </div>
 
               <div class="field">
@@ -344,6 +343,7 @@
 </template>
 
 <script setup>
+import DateInput from '../../../shared/components/DateInput.vue'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog.vue'
 import { useConfirm } from '../../../shared/composables/useConfirm'
 import SkeletonList from '../../../shared/components/SkeletonList.vue'

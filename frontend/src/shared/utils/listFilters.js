@@ -1,10 +1,14 @@
 // Parts shared by the searchable lists
+import { formatDate } from './date'
 
 export const matchesSearch = (values, search) =>
   !search.trim() || values.join('\n').toLowerCase().includes(search.trim().toLowerCase())
 
-// Dates are stored as 2026-04-01 and read as 01/04/2026; either can be searched
-export const dateForms = (date = '') => [date, date.split('-').reverse().join('/')]
+// Stored as 2026-04-01, read as 01/04/2026; a search may use any of these
+export const dateForms = (date = '') => {
+  const shown = formatDate(date)
+  return [date, shown, shown.replaceAll('/', '')]
+}
 
 export const inDateRange = (date, from, to) => (!from || date >= from) && (!to || date <= to)
 

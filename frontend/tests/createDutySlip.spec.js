@@ -1,4 +1,4 @@
-import { flushPromises } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CreateDutySlip from '../src/features/duty-slips/pages/CreateDutySlip.vue'
 import api from '../src/shared/api/client'
@@ -32,6 +32,8 @@ beforeEach(() => {
     }[url],
   }))
 })
+// A form left open would autosave into a later test
+enableAutoUnmount(afterEach)
 afterEach(() => vi.useRealTimers())
 
 let router
@@ -91,7 +93,7 @@ describe('new duty slip', () => {
 
     await pick(wrapper, 'an')
     expect(locked(wrapper)).toBe(false)
-    expect(input(wrapper, 'date').element.value).toBe('2026-05-09')
+    expect(input(wrapper, 'date').element.value).toBe('09/05/2026')
   })
 
   it('goes on to the trip only with a car, and back again', async () => {

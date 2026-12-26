@@ -46,6 +46,7 @@
 </template>
 
 <script setup>
+import { formatDate } from '../../../shared/utils/date'
 import { CircleCheck, Clock, FileCheck, FilePen } from '@lucide/vue'
 import { HoverCardContent, HoverCardPortal, HoverCardRoot, HoverCardTrigger } from 'reka-ui'
 import { computed } from 'vue'
@@ -79,7 +80,7 @@ const rows = computed(() => [['status', status.value], ['payment', payment.value
   return {
     ...row,
     user: change?.user || 'Unknown user',
-    date: change ? new Date(change.at).toLocaleDateString('en-GB') : '-',
+    date: change ? formatDate(new Date(change.at)) : '-',
   }
 }))
 </script>
