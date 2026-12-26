@@ -16,7 +16,7 @@
         />
         <router-link
           v-if="index < crumbs.length - 1"
-          :to="crumb.to"
+          :to="{ path: crumb.to, query: crumb.to.startsWith('/duty-slips/create') ? route.query : {} }"
         >
           {{ crumb.label }}
         </router-link>
@@ -39,6 +39,8 @@ const route = useRoute()
 const labels = {
   '/duty-slips': 'Duty Slips',
   '/duty-slips/create': 'New Duty Slip',
+  '/duty-slips/create/guest': 'Guest',
+  '/duty-slips/create/trip': 'Trip',
   '/duty-slips/print': 'Print',
   '/invoices': 'Invoices',
   '/invoices/create': 'New Invoice',

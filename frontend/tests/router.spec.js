@@ -5,7 +5,7 @@ describe('routes', () => {
   it('keeps every path, each with a page', () => {
     const routes = router.options.routes
     expect(routes.map(route => route.path)).toEqual([
-      '/', '/duty-slips', '/duty-slips/create', '/duty-slips/print', '/duty-slips/:id',
+      '/', '/duty-slips', '/duty-slips/create/:step(guest|trip)?', '/duty-slips/print', '/duty-slips/:id',
       '/invoices', '/invoices/create', '/invoices/:id/edit', '/invoices/:id',
       '/cars', '/cars/new', '/cars/:id', '/settings', '/settings/backup', '/companies',
     ])

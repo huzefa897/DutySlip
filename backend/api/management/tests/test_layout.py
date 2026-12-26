@@ -10,6 +10,7 @@ OWNERS = {
     "Car": ("fleet", "api_car"),
     "CompanyRate": ("billing", "api_companyrate"),
     "DutySlip": ("duty_slips", "api_dutyslip"),
+    "DutySlipDraft": ("duty_slips", "api_dutyslipdraft"),
     "Invoice": ("invoices", "api_invoice"),
     "BusinessSettings": ("business_settings", "api_businesssettings"),
     "BusinessSnapshot": ("business_settings", "api_businesssnapshot"),

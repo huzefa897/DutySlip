@@ -21,6 +21,7 @@ class ExportTests(Base):
                 "business_snapshots",
                 "invoices",
                 "duty_slips",
+                "duty_slip_drafts",
                 "business_settings",
             },
         )

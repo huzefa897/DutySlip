@@ -13,6 +13,7 @@ from api.models import (
     Company,
     CompanyRate,
     DutySlip,
+    DutySlipDraft,
     Invoice,
     Guest,
 )
@@ -34,6 +35,7 @@ def get_backup_data():
         "business_snapshots": list(BusinessSnapshot.objects.values()),
         "invoices": list(Invoice.all_objects.values()),
         "duty_slips": list(DutySlip.all_objects.values()),
+        "duty_slip_drafts": list(DutySlipDraft.all_objects.values()),
         "business_settings": settings_rows,
     }
     return json.loads(json.dumps(data, cls=DjangoJSONEncoder))

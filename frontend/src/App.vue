@@ -23,7 +23,7 @@
       <AppBreadcrumb />
       <router-view v-slot="{ Component, route }">
         <div
-          :key="route.fullPath"
+          :key="route.meta.viewKey ? `${route.meta.viewKey}:${route.query.draft}` : route.fullPath"
           class="app-route-view"
         >
           <component :is="Component" />

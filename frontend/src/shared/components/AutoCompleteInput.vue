@@ -1,6 +1,7 @@
 <template>
   <div class="autocomplete-field">
     <input
+      ref="field"
       v-model="inputValue"
       type="text"
       :required="required"
@@ -57,7 +58,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 
 const props = defineProps({
   modelValue: String,
@@ -67,9 +68,17 @@ const props = defineProps({
   readonly: { type: Boolean, default: false },
   inputClass: { type: String, default: '' },
   allowAdd: { type: Boolean, default: false },
+  autofocus: { type: Boolean, default: false },
+  // Enter takes the first match, or offers to add what was typed
+  pickFirst: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['update:modelValue', 'add'])
+const emit = defineEmits(['update:modelValue', 'add', 'select'])
+
+const field = ref(null)
+onMounted(() => {
+  if (props.autofocus) field.value.focus()
+})
 
 const inputValue = ref(props.modelValue || '')
 const isFocused = ref(false)
@@ -125,9 +134,15 @@ function select(value) {
   emit('update:modelValue', value)
   showSuggestions.value = false
   highlighted.value = -1
+  emit('select', value)
 }
 
 function selectHighlighted() {
+  if (highlighted.value < 0 && props.pickFirst && inputValue.value) {
+    if (filtered.value.length) select(filtered.value[0])
+    else if (props.allowAdd && inputValue.value.trim()) emit('add', inputValue.value.trim())
+    return
+  }
   if (highlighted.value >= 0 && filtered.value[highlighted.value]) {
     select(filtered.value[highlighted.value])
   }

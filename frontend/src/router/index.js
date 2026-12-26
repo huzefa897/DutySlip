@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { newDraftId } from '../features/duty-slips/draft'
 import Home from '../features/dashboard/pages/Home.vue'
 import DutySlipList from '../features/duty-slips/pages/DutySlipList.vue'
 import CreateDutySlip from '../features/duty-slips/pages/CreateDutySlip.vue'
@@ -18,7 +19,8 @@ import Companies from '../features/companies/pages/Companies.vue'
 const routes = [
   { path: '/',                      component: Home },
   { path: '/duty-slips',            component: DutySlipList },
-  { path: '/duty-slips/create',     component: CreateDutySlip },
+  // One page across its steps, so what was chosen is kept (see App.vue)
+  { path: '/duty-slips/create/:step(guest|trip)?', component: CreateDutySlip, meta: { viewKey: 'new-duty-slip', draft: true } },
   { path: '/duty-slips/print',      component: DutySlipPrint },
   { path: '/duty-slips/:id',        component: DutySlipView },
   { path: '/invoices',              component: InvoiceList },
@@ -33,7 +35,15 @@ const routes = [
   { path: '/companies',             component: Companies },
 ]
 
-export default createRouter({
+const router = createRouter({
   history: createWebHistory(),
   routes,
 })
+
+// A new duty slip gets its own draft id, which its later steps keep
+router.beforeEach(to => {
+  if (!to.meta.draft || to.query.draft) return true
+  return { path: to.path, query: { ...to.query, draft: newDraftId() }, replace: true }
+})
+
+export default router

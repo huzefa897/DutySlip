@@ -13,7 +13,7 @@ One Django app, `api`, split into packages.
 | `companies` | Company, Guest | `companies/`, `guests/`, `invoice-guests/` |
 | `fleet` | Car | `cars/` |
 | `billing` | CompanyRate, rates, charges | `companies/<id>/rates/`, `cars/<id>/rates/`, `cars/<id>/price-history/` |
-| `duty_slips` | DutySlip, its changes, invoice totals, report, slip PDF | `duty-slips/` |
+| `duty_slips` | DutySlip, its changes, invoice totals, report, slip PDF, unfinished drafts | `duty-slips/`, `duty-slip-drafts/` |
 | `invoices` | Invoice, its number, PDF, Excel | `invoices/` |
 | `backups` | export, restore, GitHub | `backup/`, `restore/` |
 | `business_settings` | BusinessSettings, BusinessSnapshot | `settings/` |

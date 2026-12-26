@@ -49,3 +49,4 @@ without bound is paginated and ordered.
 - Duty slips and cars update with PUT and have no PATCH.
 - `backup/` and `restore/` are action URLs, not resources.
 - List endpoints return everything; the frontend paginates.
+  `duty-slip-drafts/` is the one paged by the server (`results`, `next`).

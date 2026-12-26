@@ -3,6 +3,7 @@ from .backups import views as backup_views
 from .billing import views as billing_views
 from .business_settings import views as business_views
 from .companies import views as company_views
+from .duty_slips import drafts as draft_views
 from .duty_slips import views as duty_slip_views
 from .fleet import views as fleet_views
 from .invoices import views as invoice_views
@@ -33,6 +34,8 @@ urlpatterns = [
     path("duty-slips/excel/", duty_slip_views.download_duty_slips_excel),
     path("duty-slips/<int:pk>/", duty_slip_views.duty_slip_detail),
     path("duty-slips/<int:pk>/duplicate/", duty_slip_views.duplicate_duty_slip),
+    path("duty-slip-drafts/", draft_views.draft_list),
+    path("duty-slip-drafts/<slug:key>/", draft_views.draft_detail),
     # Invoices
     path("invoices/", invoice_views.invoice_list),
     path("invoices/bulk-excel/", invoice_views.bulk_export_excel),

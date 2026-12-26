@@ -43,8 +43,12 @@ describe('asks before saving', () => {
     ['business settings', Settings],
   ])('%s', async (_, page) => {
     const { wrapper } = await mountAt(page, '/invoices')
+    // The duty slip form saves from its last screen, which needs the earlier ones
+    const save = page === CreateDutySlip
+      ? async () => { wrapper.vm.$.setupState.submit() }
+      : submit(wrapper)
 
-    await expectConfirmFirst(wrapper, submit(wrapper))
+    await expectConfirmFirst(wrapper, save)
   })
 
   it('new company', async () => {

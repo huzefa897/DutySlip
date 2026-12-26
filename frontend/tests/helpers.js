@@ -61,7 +61,7 @@ export async function mountAt(component, path, options = {}) {
   const page = { render: () => null }
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: ['/duty-slips', '/duty-slips/print', '/duty-slips/:id', '/invoices', '/invoices/:id', '/invoices/:id/edit', '/cars', '/cars/new', '/cars/:id']
+    routes: ['/duty-slips', '/duty-slips/create/:step(guest|trip)?', '/duty-slips/print', '/duty-slips/:id', '/invoices', '/invoices/:id', '/invoices/:id/edit', '/cars', '/cars/new', '/cars/:id']
       .map(route => ({ path: route, component: page })),
   })
   router.push(path)
