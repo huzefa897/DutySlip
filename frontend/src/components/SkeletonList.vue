@@ -12,8 +12,8 @@
       :height="height"
       width="100%"
       preserve-aspect-ratio="none"
-      primary-color="#151d30"
-      secondary-color="#222c44"
+      primary-color="var(--skeleton-base)"
+      secondary-color="var(--skeleton-shine)"
     >
       <rect
         width="400"

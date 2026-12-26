@@ -1,30 +1,13 @@
 <template>
   <div class="page">
-    <button
-      class="back-btn"
-      @click="$router.back()"
-    >
-      <ArrowLeft :size="16" />
-      Back
-    </button>
-
-    <div class="page-header">
-      <div class="page-header__content">
-        <span class="page-header__eyebrow">Settings</span>
-        <h1 class="page-title">
-          Business Settings
-        </h1>
-        <p class="page-header__subtitle">
-          Configure your business details, logo, and currency.
-        </p>
-      </div>
+    <ActionBar>
       <router-link
         to="/settings/backup"
         class="btn-secondary"
       >
         Backup Settings
       </router-link>
-    </div>
+    </ActionBar>
 
     <SkeletonList
       v-if="loading"
@@ -163,7 +146,7 @@
 </template>
 
 <script setup>
-import { ArrowLeft } from '@lucide/vue'
+import ActionBar from '../components/ActionBar.vue'
 import SkeletonList from '../components/SkeletonList.vue'
 import { ref, onMounted } from 'vue'
 import api from '../api'

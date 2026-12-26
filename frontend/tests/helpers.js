@@ -1,0 +1,55 @@
+/* eslint-disable vue/one-component-per-file, vue/require-prop-types */
+import { flushPromises, mount } from '@vue/test-utils'
+import { defineComponent, h } from 'vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
+
+export const slip = (id, extra = {}) => ({
+  id, date: `2026-04-0${id}`, party_name: `Guest ${id}`, party: 1,
+  company: 2, company_name: 'Acme', car: 3, car_name: 'Camry', trip_type: 'regular',
+  total_kms: 10, extra_hrs: 0, row_total: '100.00', driver_bhatta: '0', parking: '0',
+  invoice: 4, invoice_created_at: '2026-04-30T00:00:00Z', ...extra,
+})
+
+export const invoice = {
+  id: 4, party_name: 'Guest 1', company: 2, invoice_type: 'regular',
+  grand_total: '200.00', created_at: '2026-04-30T00:00:00Z',
+}
+
+// Stand-ins for the parts that open in popovers or call the server themselves
+export const stubs = {
+  teleport: true,
+  RowActionMenu: defineComponent({
+    props: { showView: Boolean },
+    emits: ['view', 'edit', 'delete'],
+    setup: (_, { emit }) => () => h('div', [
+      h('button', { class: 'row-edit', onClick: () => emit('edit') }),
+      h('button', { class: 'row-delete', onClick: () => emit('delete') }),
+    ]),
+  }),
+  ConfirmDialog: defineComponent({
+    props: { visible: Boolean },
+    emits: ['confirm', 'cancel'],
+    setup: (props, { emit }) => () =>
+      props.visible ? h('button', { class: 'confirm', onClick: () => emit('confirm') }) : null,
+  }),
+  TripFormModal: defineComponent({
+    name: 'TripFormModal',
+    props: ['trip', 'partyName', 'companyId', 'invoiceId', 'lockedTripType', 'saveUrl'],
+    emits: ['close', 'saved'],
+    setup: () => () => h('div', { class: 'trip-form' }),
+  }),
+}
+
+export async function mountAt(component, path, options = {}) {
+  const page = { render: () => null }
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: ['/duty-slips', '/duty-slips/print', '/duty-slips/:id', '/invoices/:id', '/invoices/:id/edit']
+      .map(route => ({ path: route, component: page })),
+  })
+  router.push(path)
+  await router.isReady()
+  const wrapper = mount(component, { ...options, global: { plugins: [router], stubs } })
+  await flushPromises()
+  return { wrapper, router }
+}

@@ -1,25 +1,5 @@
 <template>
   <div class="page">
-    <button
-      class="back-btn"
-      @click="$router.back()"
-    >
-      <ArrowLeft :size="16" />
-      Back
-    </button>
-
-    <div class="page-header">
-      <div class="page-header__content">
-        <span class="page-header__eyebrow">Settings</span>
-        <h1 class="page-title">
-          Backup & Restore
-        </h1>
-        <p class="page-header__subtitle">
-          Export data locally or sync with GitHub.
-        </p>
-      </div>
-    </div>
-
     <div class="backup-sections">
       <!-- Export + GitHub Push -->
       <div class="section-card">
@@ -224,7 +204,7 @@
 </template>
 
 <script setup>
-import { ArrowLeft, Download, RefreshCw, TriangleAlert, Upload } from '@lucide/vue'
+import { Download, RefreshCw, TriangleAlert, Upload } from '@lucide/vue'
 import SkeletonList from '../components/SkeletonList.vue'
 import PaginationBar from '../components/PaginationBar.vue'
 import { usePagination } from '../composables/usePagination'

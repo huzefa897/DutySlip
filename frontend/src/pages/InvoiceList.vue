@@ -3,40 +3,6 @@
     class="page"
     :class="{ 'page--selection-active': selectionMode }"
   >
-    <div class="page-header">
-      <div class="page-header__content">
-        <span class="page-header__eyebrow">Invoices</span>
-        <h1 class="page-title">
-          Invoices
-        </h1>
-        <p class="page-header__subtitle">
-          Search, filter, and manage invoices.
-        </p>
-      </div>
-      <div class="page-header__actions">
-        <template v-if="!selectionMode">
-          <button
-            class="btn-secondary"
-            @click="enterSelectionMode"
-          >
-            Bulk Print
-          </button>
-          <button
-            class="btn-secondary"
-            @click="enterSelectionMode"
-          >
-            Bulk Excel Export
-          </button>
-        </template>
-        <router-link
-          to="/invoices/create"
-          class="btn-primary"
-        >
-          + Create Invoice
-        </router-link>
-      </div>
-    </div>
-
     <section class="section-card">
       <div class="filters-grid">
         <input
@@ -94,13 +60,15 @@
         <p class="filter-count">
           Showing {{ filteredInvoices.length }} of {{ invoices.length }} invoices
         </p>
-        <button
-          v-if="isFiltered"
-          class="clear-filters"
-          @click="clearFilters"
-        >
-          Clear filters
-        </button>
+        <div class="quick-actions-row">
+          <button
+            v-if="isFiltered"
+            class="clear-filters"
+            @click="clearFilters"
+          >
+            Clear filters
+          </button>
+        </div>
       </div>
     </section>
 
@@ -123,18 +91,29 @@
         v-for="invoice in paginatedInvoices"
         :key="invoice.id"
         class="slip-card"
-        :class="{ 'slip-card--selected': isSelected(invoice.id), 'slip-card--selectable': selectionMode }"
+        :class="{ 'slip-card--selected': isSelected(invoice.id) }"
       >
         <div
           class="slip-card__body"
-          @click="selectionMode ? toggleSelect(invoice.id) : router.push(`/invoices/${invoice.id}`)"
+          @click="router.push(`/invoices/${invoice.id}`)"
         >
           <div class="slip-left">
-            <div
-              v-if="selectionMode"
-              class="slip-checkbox"
-              :class="{ 'slip-checkbox--checked': isSelected(invoice.id) }"
-            />
+            <label
+              class="entry-select"
+              @click.stop
+            >
+              <input
+                v-model="selectedIds"
+                type="checkbox"
+                class="sr-only"
+                :value="invoice.id"
+                :aria-label="`Select invoice ${formatSlipId(invoice.id, invoice.created_at)}`"
+              >
+              <span
+                class="slip-checkbox"
+                :class="{ 'slip-checkbox--checked': isSelected(invoice.id) }"
+              />
+            </label>
             <div class="slip-left__text">
               <p class="slip-id">
                 INV-{{ formatSlipId(invoice.id, invoice.created_at) }}
@@ -165,7 +144,6 @@
           </div>
         </div>
         <RowActionMenu
-          v-if="!selectionMode"
           :show-print="true"
           @edit="router.push(`/invoices/${invoice.id}`)"
           @delete="deleteInvoice(invoice)"
@@ -174,40 +152,43 @@
       </div>
     </section>
 
-    <div
-      v-if="selectionMode"
-      class="selection-bar"
-    >
-      <span class="selection-bar__count">{{ selectedIds.length }} selected</span>
-      <div class="selection-bar__actions">
-        <button
-          class="btn-secondary"
-          @click="selectAll"
-        >
-          Select All
-        </button>
-        <button
-          class="btn-secondary"
-          :disabled="selectedIds.length === 0 || printingBulk"
-          @click="bulkPrint"
-        >
-          {{ printingBulk ? 'Printing…' : `Print (${selectedIds.length})` }}
-        </button>
-        <button
-          class="btn-primary"
-          :disabled="selectedIds.length === 0 || exportingBulk"
-          @click="bulkExportExcel"
-        >
-          {{ exportingBulk ? 'Exporting…' : `Export Excel (${selectedIds.length})` }}
-        </button>
-        <button
-          class="btn-secondary"
-          @click="exitSelectionMode"
-        >
-          Cancel
-        </button>
+    <!-- Teleported for the same reason as ActionBar: it must stay fixed to the window -->
+    <Teleport to="body">
+      <div
+        v-if="selectionMode"
+        class="selection-bar no-print"
+      >
+        <span class="selection-bar__count">{{ selectedIds.length }} selected</span>
+        <div class="selection-bar__actions">
+          <button
+            class="btn-secondary"
+            @click="selectAll"
+          >
+            Select All
+          </button>
+          <button
+            class="btn-secondary"
+            @click="clearSelection"
+          >
+            Clear
+          </button>
+          <button
+            class="btn-secondary"
+            :disabled="exportingBulk"
+            @click="bulkExportExcel"
+          >
+            {{ exportingBulk ? 'Exporting…' : 'Export Excel' }}
+          </button>
+          <button
+            class="btn-primary"
+            :disabled="printingBulk"
+            @click="bulkPrint"
+          >
+            {{ printingBulk ? 'Printing…' : 'Print' }}
+          </button>
+        </div>
       </div>
-    </div>
+    </Teleport>
 
     <PaginationBar
       :page="currentPage"
@@ -285,31 +266,20 @@ async function downloadInvoicePdf(invoice) {
 const invoices      = ref([])
 const companies     = ref([])
 const loading       = ref(true)
-const selectionMode  = ref(false)
 const selectedIds    = ref([])
 const exportingBulk  = ref(false)
 const printingBulk   = ref(false)
 
-function isSelected(id) { return selectedIds.value.includes(id) }
+// The bulk action bar shows only while something is ticked
+const selectionMode = computed(() => selectedIds.value.length > 0)
 
-function toggleSelect(id) {
-  if (isSelected(id)) {
-    selectedIds.value = selectedIds.value.filter(i => i !== id)
-  } else {
-    selectedIds.value = [...selectedIds.value, id]
-  }
-}
+function isSelected(id) { return selectedIds.value.includes(id) }
 
 function selectAll() {
   selectedIds.value = filteredInvoices.value.map(s => s.id)
 }
 
-function enterSelectionMode() { selectionMode.value = true }
-
-function exitSelectionMode() {
-  selectionMode.value = false
-  selectedIds.value = []
-}
+function clearSelection() { selectedIds.value = [] }
 
 async function bulkPrint() {
   if (selectedIds.value.length === 0) return

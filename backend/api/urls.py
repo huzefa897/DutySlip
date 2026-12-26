@@ -26,6 +26,8 @@ urlpatterns = [
     path("invoices/bulk-excel/", views.bulk_export_excel),
     path("invoices/bulk-pdf/", views.bulk_download_invoice_pdf),
     path("invoices/<int:pk>/", views.invoice_detail),
+    path("invoices/<int:pk>/edit/", views.invoice_edit),
+    path("invoices/<int:pk>/edit/<int:trip_id>/", views.invoice_edit_trip),
     path("invoices/<int:pk>/assign/", views.assign_trips_to_invoice),
     path("invoices/<int:pk>/remove/<int:trip_id>/", views.remove_trip_from_invoice),
     path("invoices/<int:pk>/status/", views.update_invoice_status),

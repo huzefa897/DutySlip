@@ -27,7 +27,7 @@
         v-for="(suggestion, index) in filtered"
         :key="suggestion"
         class="autocomplete-menu__item"
-        :class="index === highlighted ? 'bg-white/8 text-white' : 'hover:bg-white/5'"
+        :class="index === highlighted ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--fill)]'"
         @mousedown.prevent="select(suggestion)"
       >
         {{ suggestion }}

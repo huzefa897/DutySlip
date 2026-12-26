@@ -1,26 +1,13 @@
 <template>
   <div class="page">
-    <button
-      class="back-btn"
-      @click="$router.back()"
-    >
-      <ArrowLeft :size="16" />
-      Back
-    </button>
-    <div class="page-header">
-      <div class="page-header__content">
-        <span class="page-header__eyebrow">Cars</span>
-        <h1 class="page-title">
-          Fleet pricing
-        </h1>
-      </div>
+    <ActionBar>
       <button
         class="btn-primary"
         @click="openCreate"
       >
         + New Car
       </button>
-    </div>
+    </ActionBar>
 
     <SkeletonList
       v-if="loading"
@@ -222,7 +209,8 @@
 </template>
 
 <script setup>
-import { ArrowLeft, X } from '@lucide/vue'
+import ActionBar from '../components/ActionBar.vue'
+import { X } from '@lucide/vue'
 import SkeletonList from '../components/SkeletonList.vue'
 import PaginationBar from '../components/PaginationBar.vue'
 import { usePagination } from '../composables/usePagination'

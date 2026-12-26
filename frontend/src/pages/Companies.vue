@@ -1,27 +1,13 @@
 <template>
   <div class="page">
-    <button
-      class="back-btn"
-      @click="$router.back()"
-    >
-      <ArrowLeft :size="16" />
-      Back
-    </button>
-
-    <div class="page-header">
-      <div class="page-header__content">
-        <span class="page-header__eyebrow">Companies</span>
-        <h1 class="page-title">
-          Client companies
-        </h1>
-      </div>
+    <ActionBar>
       <button
         class="btn-primary"
         @click="openCreate"
       >
         + New Company
       </button>
-    </div>
+    </ActionBar>
 
     <SkeletonList v-if="loading" />
     <p
@@ -72,7 +58,7 @@
         <!-- Car Rates Panel -->
         <div
           v-if="expandedCompany === company.id"
-          class="border-t border-white/8 px-4 py-4"
+          class="border-t border-[var(--border-subtle)] px-4 py-4"
         >
           <p class="section-label mb-3">
             Car Rate Overrides
@@ -278,7 +264,8 @@
 </template>
 
 <script setup>
-import { ArrowLeft, ChevronDown, ChevronUp, X } from '@lucide/vue'
+import ActionBar from '../components/ActionBar.vue'
+import { ChevronDown, ChevronUp, X } from '@lucide/vue'
 import SkeletonList from '../components/SkeletonList.vue'
 import PaginationBar from '../components/PaginationBar.vue'
 import { usePagination } from '../composables/usePagination'

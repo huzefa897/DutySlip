@@ -1,26 +1,14 @@
 <template>
   <div class="page items-center">
-    <button
-      class="back-btn self-start"
-      @click="$router.back()"
-    >
-      <ArrowLeft :size="16" />
-      Back
-    </button>
     <div class="w-full max-w-4xl">
-      <div class="page-header">
-        <div class="page-header__content">
-          <span class="page-header__eyebrow">Invoices</span>
-          <h1 class="page-title">
-            Create a new invoice
-          </h1>
-          <p class="page-header__subtitle">
-            Select a company and party, then choose the invoice type.
-          </p>
-        </div>
-      </div>
+      <SkeletonList
+        v-if="loading"
+        :height="56"
+        :rows="5"
+      />
 
       <form
+        v-else
         class="section-card form w-full"
         @submit.prevent="submit"
       >
@@ -106,7 +94,7 @@
 </template>
 
 <script setup>
-import { ArrowLeft } from '@lucide/vue'
+import SkeletonList from '../components/SkeletonList.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../api'
@@ -185,8 +173,14 @@ async function submit() {
   }
 }
 
+const loading = ref(true)
+
 onMounted(async () => {
-  const res = await api.get('/companies/')
-  companies.value = res.data
+  try {
+    const res = await api.get('/companies/')
+    companies.value = res.data
+  } finally {
+    loading.value = false
+  }
 })
 </script>

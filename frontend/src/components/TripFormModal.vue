@@ -23,7 +23,14 @@
           </button>
         </div>
 
+        <SkeletonList
+          v-if="loading"
+          :height="56"
+          :rows="5"
+        />
+
         <form
+          v-else
           class="modal-body modal-body--compact form"
           @submit.prevent="submit"
         >
@@ -31,14 +38,14 @@
             <div class="flex items-center gap-3">
               <div
                 class="status-badge"
-                :class="currentStep === 1 ? 'status-badge--finalised' : 'status-badge--draft'"
+                :class="currentStep === 1 ? 'status-badge--step' : 'status-badge--draft'"
               >
                 1
               </div>
-              <div class="flex-1 h-px bg-white/10" />
+              <div class="flex-1 h-px bg-[var(--border-strong)]" />
               <div
                 class="status-badge"
-                :class="currentStep === 2 ? 'status-badge--finalised' : 'status-badge--draft'"
+                :class="currentStep === 2 ? 'status-badge--step' : 'status-badge--draft'"
               >
                 2
               </div>
@@ -150,8 +157,8 @@
                   v-if="rateOverride"
                   class="summary-card mt-2"
                 >
-                  <div class="space-y-1 text-sm text-amber-200">
-                    <p class="font-semibold text-amber-300">
+                  <div class="space-y-1 text-sm text-[var(--warning)]">
+                    <p class="font-semibold text-[var(--warning)]">
                       Custom rates applied for this company
                     </p>
                     <p v-if="rateOverride.base_rate">
@@ -219,8 +226,8 @@
               v-if="form.trip_type === 'outstation' && rateOverride?.outstation_rate"
               class="summary-card mt-2"
             >
-              <div class="text-sm text-blue-200">
-                <p class="font-semibold text-blue-300">
+              <div class="text-sm text-[var(--info)]">
+                <p class="font-semibold text-[var(--info)]">
                   Custom outstation rate applied
                 </p>
                 <p>{{ currencySymbol }}{{ rateOverride.outstation_rate }}/km</p>
@@ -327,6 +334,7 @@
 </template>
 
 <script setup>
+import SkeletonList from './SkeletonList.vue'
 import { X } from '@lucide/vue'
 import { computed, ref, onMounted, watch } from 'vue'
 import api from '../api'
@@ -339,6 +347,8 @@ const props = defineProps({
     invoiceId: Number,
     lockedTripType: String,
     trip: Object,
+    // Where to save an existing slip; defaults to the duty slip endpoint
+    saveUrl: String,
 })
 
 const emit = defineEmits(['close', 'saved'])
@@ -468,7 +478,7 @@ async function submit() {
         }
         let res
         if (props.trip) {
-            res = await api.put(`/trips/${props.trip.id}/`, form.value)
+            res = await api.put(props.saveUrl || `/trips/${props.trip.id}/`, form.value)
         } else {
             const payload = { ...form.value }
             if (props.invoiceId) payload.invoice = props.invoiceId
@@ -485,22 +495,28 @@ async function submit() {
     }
 }
 
-onMounted(async () => {
-    const [carsRes, companiesRes] = await Promise.all([
-        api.get('/cars/'),
-        api.get('/companies/'),
-    ])
-    cars.value = carsRes.data
-    companies.value = companiesRes.data
+const loading = ref(true)
 
-    if (props.trip?.company && props.trip?.car) {
-        try {
-            const res = await api.get(`/companies/${props.trip.company}/rates/`)
-            const match = res.data.find(r => r.car === props.trip.car)
-            rateOverride.value = match || null
-        } catch {
-            rateOverride.value = null
+onMounted(async () => {
+    try {
+        const [carsRes, companiesRes] = await Promise.all([
+            api.get('/cars/'),
+            api.get('/companies/'),
+        ])
+        cars.value = carsRes.data
+        companies.value = companiesRes.data
+
+        if (props.trip?.company && props.trip?.car) {
+            try {
+                const res = await api.get(`/companies/${props.trip.company}/rates/`)
+                const match = res.data.find(r => r.car === props.trip.car)
+                rateOverride.value = match || null
+            } catch {
+                rateOverride.value = null
+            }
         }
+    } finally {
+        loading.value = false
     }
 })
 </script>

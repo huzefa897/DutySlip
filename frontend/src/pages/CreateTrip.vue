@@ -1,26 +1,14 @@
 <template>
   <div class="page items-center">
-    <button
-      class="back-btn self-start"
-      @click="$router.back()"
-    >
-      <ArrowLeft :size="16" />
-      Back
-    </button>
     <div class="w-full max-w-4xl">
-      <div class="page-header">
-        <div class="page-header__content">
-          <span class="page-header__eyebrow">Duty Slips</span>
-          <h1 class="page-title">
-            Create a new duty slip
-          </h1>
-          <p class="page-header__subtitle">
-            Add a duty slip without changing pricing, routing, or assignment logic.
-          </p>
-        </div>
-      </div>
+      <SkeletonList
+        v-if="loading"
+        :height="56"
+        :rows="5"
+      />
 
       <form
+        v-else
         class="section-card form w-full"
         @submit.prevent="submit"
       >
@@ -28,14 +16,14 @@
           <div class="flex items-center gap-3">
             <div
               class="status-badge"
-              :class="currentStep === 1 ? 'status-badge--finalised' : 'status-badge--draft'"
+              :class="currentStep === 1 ? 'status-badge--step' : 'status-badge--draft'"
             >
               1
             </div>
-            <div class="flex-1 h-px bg-white/10" />
+            <div class="flex-1 h-px bg-[var(--border-strong)]" />
             <div
               class="status-badge"
-              :class="currentStep === 2 ? 'status-badge--finalised' : 'status-badge--draft'"
+              :class="currentStep === 2 ? 'status-badge--step' : 'status-badge--draft'"
             >
               2
             </div>
@@ -144,8 +132,8 @@
                 v-if="rateOverride && form.trip_type === 'regular'"
                 class="summary-card mt-2"
               >
-                <div class="space-y-1 text-sm text-amber-200">
-                  <p class="font-semibold text-amber-300">
+                <div class="space-y-1 text-sm text-[var(--warning)]">
+                  <p class="font-semibold text-[var(--warning)]">
                     Custom rates applied for this company
                   </p>
                   <p v-if="rateOverride.base_rate">
@@ -164,8 +152,8 @@
                 v-if="rateOverride?.outstation_rate && form.trip_type === 'outstation'"
                 class="summary-card mt-2"
               >
-                <div class="text-sm text-blue-200">
-                  <p class="font-semibold text-blue-300">
+                <div class="text-sm text-[var(--info)]">
+                  <p class="font-semibold text-[var(--info)]">
                     Custom outstation rate applied
                   </p>
                   <p>{{ currencySymbol }}{{ rateOverride.outstation_rate }}/km</p>
@@ -342,7 +330,7 @@
 </template>
 
 <script setup>
-import { ArrowLeft } from '@lucide/vue'
+import SkeletonList from '../components/SkeletonList.vue'
 import { computed, ref, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../api'
@@ -483,5 +471,13 @@ async function submit() {
   }
 }
 
-onMounted(fetchOptions)
+const loading = ref(true)
+
+onMounted(async () => {
+  try {
+    await fetchOptions()
+  } finally {
+    loading.value = false
+  }
+})
 </script>

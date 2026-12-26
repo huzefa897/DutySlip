@@ -1,31 +1,5 @@
 <template>
-  <div class="page">
-    <div class="page-header">
-      <div class="page-header__content">
-        <span class="page-header__eyebrow">Dashboard</span>
-        <h1 class="page-title">
-          Revenue at a glance
-        </h1>
-        <p class="page-header__subtitle">
-          {{ today }} · {{ bizName || 'Business overview' }}
-        </p>
-      </div>
-      <div class="quick-actions-row">
-        <router-link
-          to="/invoices/create"
-          class="btn-primary"
-        >
-          + Create Invoice
-        </router-link>
-        <router-link
-          to="/duty-slips/create"
-          class="btn-secondary"
-        >
-          + New Duty Slip
-        </router-link>
-      </div>
-    </div>
-
+  <div class="page dashboard">
     <SkeletonList
       v-if="loading"
       :height="112"
@@ -112,7 +86,10 @@
           No invoices yet.
         </p>
 
-        <div class="card-list">
+        <div
+          v-scroll-hint
+          class="card-list"
+        >
           <router-link
             v-for="slip in recentSlips"
             :key="slip.id"
@@ -168,11 +145,15 @@
           No duty slips yet.
         </p>
 
-        <div class="card-list">
-          <div
+        <div
+          v-scroll-hint
+          class="card-list"
+        >
+          <router-link
             v-for="trip in recentTrips"
             :key="trip.id"
-            class="list-card list-card--static"
+            :to="`/duty-slips/${trip.id}`"
+            class="list-card"
           >
             <div>
               <p class="card-name">
@@ -197,7 +178,7 @@
                 >unassigned</span>
               </p>
             </div>
-          </div>
+          </router-link>
         </div>
       </section>
     </div>
@@ -208,6 +189,7 @@
 import { ArrowRight } from '@lucide/vue'
 import SkeletonList from '../components/SkeletonList.vue'
 import { ref, computed, onMounted } from 'vue'
+import vScrollHint from '../directives/scrollHint'
 import api from '../api'
 import { currencySymbol } from '../store/currency'
 import { formatSlipId } from '../utils/formatId'
@@ -218,9 +200,6 @@ const allTrips  = ref([])
 const bizName   = ref('')
 const loading   = ref(true)
 
-const today = new Date().toLocaleDateString('en-AU', {
-  weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-})
 
 const recentSlips  = computed(() => allSlips.value.slice(0, 5))
 const recentTrips  = computed(() => allTrips.value.slice(0, 5))

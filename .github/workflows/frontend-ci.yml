@@ -33,3 +33,6 @@ jobs:
 
       - name: Run frontend lint
         run: pnpm nx run web:lint
+
+      - name: Run frontend tests
+        run: pnpm nx run web:test
