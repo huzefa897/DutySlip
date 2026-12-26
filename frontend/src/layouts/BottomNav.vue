@@ -1,13 +1,11 @@
 <template>
   <nav class="floating-nav">
     <div class="nav-brand">
-      <span
+      <img
         class="nav-brand__logo"
-        aria-hidden="true"
+        :src="brandLogo"
+        alt="ST logo"
       >
-        <CarFront :size="26" />
-      </span>
-      <span class="nav-brand__name">Your Logo</span>
       <button
         type="button"
         class="icon-btn nav-brand__toggle"
@@ -96,7 +94,10 @@
 
 <script setup>
 import { onUnmounted, ref, watchEffect } from 'vue'
-import { Building2, Car, CarFront, ChevronDown, FileText, House, List, PanelLeftClose, PanelLeftOpen, Plus, Settings } from '@lucide/vue'
+import { Building2, Car, ChevronDown, House, PanelLeftClose, PanelLeftOpen, Plus, Settings } from '@lucide/vue'
+import DutySlipIcon from '../features/duty-slips/components/DutySlipIcon.vue'
+import InvoiceIcon from '../features/invoices/components/InvoiceIcon.vue'
+import brandLogo from '../assets/brand-logo.png'
 import {
   DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger,
 } from 'reka-ui'
@@ -113,8 +114,8 @@ watchEffect(() => {
 })
 
 const createActions = [
-  { label: 'Duty Slip', to: '/duty-slips/create', icon: List },
-  { label: 'Invoice', to: '/invoices/create', icon: FileText },
+  { label: 'Duty Slip', to: '/duty-slips/create', icon: DutySlipIcon },
+  { label: 'Invoice', to: '/invoices/create', icon: InvoiceIcon },
 ]
 
 // On phones the nav is a bottom bar, so the menu opens upwards
@@ -126,8 +127,8 @@ onUnmounted(() => narrow.removeEventListener('change', onResize))
 
 const items = [
   { label: 'Home', to: '/', match: ['/'], icon: House },
-  { label: 'Duty Slips', to: '/duty-slips', match: ['/duty-slips', '/duty-slips/create'], dynamic: /^\/duty-slips\/[^/]+$/, icon: List },
-  { label: 'Invoices', to: '/invoices', match: ['/invoices', '/invoices/create'], dynamic: /^\/invoices\/[^/]+(\/edit)?$/, icon: FileText },
+  { label: 'Duty Slips', to: '/duty-slips', match: ['/duty-slips', '/duty-slips/create'], dynamic: /^\/duty-slips\/[^/]+$/, icon: DutySlipIcon },
+  { label: 'Invoices', to: '/invoices', match: ['/invoices', '/invoices/create'], dynamic: /^\/invoices\/[^/]+(\/edit)?$/, icon: InvoiceIcon },
   { label: 'Cars', to: '/cars', match: ['/cars'], icon: Car },
   { label: 'Companies', to: '/companies', match: ['/companies'], icon: Building2 },
   { label: 'Settings', to: '/settings', match: ['/settings'], icon: Settings },

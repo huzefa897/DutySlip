@@ -369,22 +369,12 @@
   }
 
   .nav-brand__logo {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 3.25rem;
-    height: 3.25rem;
-    flex: 0 0 auto;
-    border-radius: 999px;
-    background: var(--accent);
-    color: var(--on-accent);
-  }
-
-  .nav-brand__name {
-    flex: 1;
-    font-size: 1.15rem;
-    font-weight: 700;
-    white-space: nowrap;
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    width: 8.5rem;
+    margin-inline: auto;
   }
 
   /* Sits on the line between the sidebar and the page. Fixed, so the
@@ -2108,8 +2098,11 @@
     padding-inline: 0;
   }
 
+  .nav-collapsed .nav-brand__logo {
+    width: 3.5rem;
+  }
+
   .nav-collapsed .nav-create__chevron,
-  .nav-collapsed .nav-brand__name,
   .nav-collapsed .floating-nav__label {
     display: none;
   }

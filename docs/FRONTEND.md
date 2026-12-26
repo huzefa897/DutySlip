@@ -31,6 +31,7 @@ than copying it. A component lives with the feature that owns it and moves to
 | Label on hover | `HoverHint.vue` |
 | Search, badges, sort and filter | `FilterBar.vue` with `utils/listFilters.js` |
 | Row tick box | `SelectBox.vue` |
+| Icon from a one-colour image | `MaskIcon.vue` |
 | Page actions | `ActionBar.vue` |
 | Toast message | `notify` in `shared/stores/notification.js` |
 | Currency symbol | `shared/stores/currency.js` |

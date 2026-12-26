@@ -141,7 +141,7 @@
                       class="cell-icon"
                       :aria-label="invoiceName(dutySlip)"
                     >
-                      <ScrollText :size="18" />
+                      <InvoiceIcon :other="ScrollText" />
                     </router-link>
                   </HoverHint>
                   <HoverHint
@@ -328,6 +328,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { FileQuestionMark, ScrollText } from '@lucide/vue'
+import InvoiceIcon from '../../invoices/components/InvoiceIcon.vue'
 import { exportDutySlips } from '../api'
 import { currencySymbol } from '../../../shared/stores/currency'
 import { notify } from '../../../shared/stores/notification'

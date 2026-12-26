@@ -14,6 +14,10 @@
           class="invoice-item__trigger"
           @click="revealWhenOpen"
         >
+          <span class="invoice-item__kind">
+            <DutySlipIcon :size="16" />
+            Duty Slip
+          </span>
           <span class="invoice-item__name">{{ dutySlip.guest_name }} - {{ dutySlip.car_name }}</span>
           <span class="invoice-item__meta">
             {{ dutySlip.date.split('-').reverse().join('/') }} · {{ symbol }}{{ dutySlip.amount }}
@@ -43,6 +47,7 @@ import { computed } from 'vue'
 import { ChevronDown } from '@lucide/vue'
 import { AccordionContent, AccordionHeader, AccordionItem, AccordionRoot, AccordionTrigger } from 'reka-ui'
 import { documentSymbol } from '../../../shared/stores/currency'
+import DutySlipIcon from '../../duty-slips/components/DutySlipIcon.vue'
 import DutySlipSheet from '../../duty-slips/components/DutySlipSheet.vue'
 
 const props = defineProps({
@@ -63,13 +68,15 @@ function revealWhenOpen(event) {
 </script>
 
 <style scoped>
-/* One separate card per duty slip, as wide as the invoice */
+/* One separate card per duty slip, as wide as the slip itself, so that opening
+   one reads as the slip unfolding. The slip scales with its width, so this is
+   about paper size. */
 .invoice-items {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   width: 100%;
-  max-width: 60rem;
+  max-width: 40rem;
   margin: 0 auto;
 }
 
@@ -108,6 +115,7 @@ function revealWhenOpen(event) {
 .invoice-item__trigger {
   display: flex;
   width: 100%;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
   padding: 0.85rem 1.5rem;
@@ -115,9 +123,23 @@ function revealWhenOpen(event) {
   text-align: left;
 }
 
+/* Says what the row is, with the icon the sidebar uses for duty slips */
+.invoice-item__kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: #f1f6fb;
+  color: #1d5c99;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .invoice-item__name {
   flex: 1;
-  min-width: 0;
+  min-width: 8rem;
   color: #111;
   font-weight: 600;
 }
@@ -136,14 +158,10 @@ function revealWhenOpen(event) {
   transform: rotate(180deg);
 }
 
-.invoice-item__content {
-  padding: 0 1.5rem 1.25rem;
-}
-
-/* The slip scales with its width, so cap it at about paper size */
+/* The card is the paper, so the slip brings no edge of its own */
 .invoice-item__content > :deep(.slip-sheet) {
-  max-width: 40rem;
-  margin-inline: auto;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

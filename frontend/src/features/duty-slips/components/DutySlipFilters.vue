@@ -38,7 +38,8 @@
 </template>
 
 <script setup>
-import { FileQuestionMark, ScrollText } from '@lucide/vue'
+import { FileQuestionMark } from '@lucide/vue'
+import InvoiceIcon from '../../invoices/components/InvoiceIcon.vue'
 import { computed } from 'vue'
 import FilterBar from '../../../shared/components/FilterBar.vue'
 import { sortOrders } from '../dutySlipFilters'
@@ -52,7 +53,7 @@ const sort = defineModel('sort', { type: String, default: '' })
 
 // The same icons as the table's invoice column
 const legend = [
-  { icon: ScrollText, label: 'On an invoice', class: 'cell-icon' },
+  { icon: InvoiceIcon, label: 'On an invoice', class: 'cell-icon' },
   { icon: FileQuestionMark, label: 'Not on an invoice yet', class: 'cell-icon cell-icon--empty' },
 ]
 

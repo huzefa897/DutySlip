@@ -68,6 +68,7 @@ other place should resolve rates or price a slip, and the frontend doesn't.
 
 `GET invoices/<id>/zip/` holds the invoice PDF and, two to a page, its duty
 slips. `templates/duty_slips.html` follows `DutySlipSheet.vue`: change both.
+Likewise `templates/invoice.html` follows `InvoiceSheet.vue`.
 
 ### Backups
 

@@ -55,9 +55,9 @@ class SnapshotTests(Base):
         self.rename_everything()
 
         html = pdf_html(self.client, self.url + "pdf/")
-        for text in ("Old Biz", "Old Street", "₹", ">A<", "Car"):
+        for text in ("<span>Old</span>", "Old Street", "₹", ">A<", "Car"):
             self.assertIn(text, html)
-        for text in ("New Biz", "New Co", "New Car"):
+        for text in ("<span>New</span>", "New Co", "New Car"):
             self.assertNotIn(text, html)
 
         texts = cell_texts(workbook(self.client.get(self.url + "excel/")).active)

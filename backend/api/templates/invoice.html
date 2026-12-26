@@ -3,268 +3,102 @@
 <head>
   <meta charset="UTF-8">
   <style>
-
-    @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap');
-@page {
-    size: A4 portrait;
-    margin: 20px 30px;
-  }
+    @page { size: A4 portrait; margin: 10mm; }
     * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: sans-serif; color: #1d5c99; }
+    {% include "_letterhead.css" %}
 
-    body {
-      font-family: 'Montserrat', sans-serif;
-      color: #111;
-      padding: 40px;
-      font-size: 12px;
-    }
+    .head { display: table; width: 100%; table-layout: fixed; }
+    .head > div { display: table-cell; vertical-align: top; }
+    .contact { width: 24%; font-size: 8.5pt; line-height: 1.4; }
+    .contact img { max-height: 13mm; max-width: 30mm; margin-bottom: 1.5mm; }
+    .title { text-align: center; }
+    .business { font-size: 17pt; }
+    .meta { width: 24%; text-align: right; font-size: 9.5pt; line-height: 1.6; }
+    .meta strong { color: #111; }
 
-    /* ── Letterhead ── */
-    .letterhead {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      padding-bottom: 20px;
-      border-bottom: 2px solid #111;
-      margin-bottom: 28px;
-    }
+    .guest { margin: 6mm 0; }
+    .field { display: table; width: 100%; margin-top: 2.5mm; font-size: 10pt; }
+    .field span { display: table-cell; width: 1%; padding-right: 2mm; white-space: nowrap; }
+    .field strong { display: table-cell; border-bottom: 1px dotted #1d5c99; color: #111; }
 
-    .letterhead-brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 8px;
-    }
+    table { width: 100%; border-collapse: collapse; font-size: 8pt; }
+    th, td { padding: 2mm 1.5mm; border: 1px solid #b7cbe0; text-align: left; }
+    td { color: #111; }
+    tr { break-inside: avoid; }
+    /* Otherwise the total repeats at the foot of every page */
+    tfoot { display: table-row-group; }
+    tfoot td { font-weight: bold; }
+    .total-label { color: #9b2c2c; text-align: right; text-transform: uppercase; }
 
-    .letterhead-logo {
-      max-height: 52px;
-      max-width: 52px;
-      object-fit: contain;
-    }
-
-    .letterhead-name {
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-    }
-
-    .letterhead-detail {
-      font-size: 10px;
-      color: #555;
-      margin: 2px 0;
-    }
-
-    .invoice-title-block {
-      text-align: right;
-    }
-
-    .invoice-title {
-      font-size: 26px;
-      font-weight: 700;
-      letter-spacing: 4px;
-    }
-
-    .invoice-meta {
-      font-size: 11px;
-      color: #555;
-      margin-top: 4px;
-    }
-
-    .invoice-status {
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      margin-top: 6px;
-      color: #444;
-    }
-
-    /* ── Billed To ── */
-    .billed-to {
-      margin-bottom: 24px;
-    }
-
-    .billed-label {
-      font-size: 9px;
-      text-transform: uppercase;
-      letter-spacing: 2px;
-      color: #888;
-      margin-bottom: 4px;
-    }
-
-    .billed-company {
-      font-size: 15px;
-      font-weight: 700;
-    }
-
-    .billed-guest {
-      font-size: 12px;
-      color: #444;
-      margin-top: 2px;
-    }
-
-    /* ── Table ── */
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 11px;
-      margin-bottom: 28px;
-    }
-
-    thead tr {
-      background: #111;
-      color: #fff;
-    }
-
-    th {
-      padding: 10px 8px;
-      text-align: left;
-      font-weight: 500;
-      letter-spacing: 0.3px;
-    }
-
-    th:last-child {
-      text-align: right;
-    }
-
-    td {
-      padding: 9px 8px;
-      border-bottom: 1px solid #e0e0e0;
-    }
-
-    td:last-child {
-      text-align: right;
-    }
-
-    .col-hrs {
-      white-space: nowrap;
-      text-align: center;
-    }
-
-    tbody tr:nth-child(even) td {
-      background: #f9f9f9;
-    }
-
-    tfoot td {
-      border-top: 2px solid #111;
-      padding-top: 10px;
-      font-weight: 700;
-    }
-
-    .total-label {
-      text-align: right;
-      padding-right: 12px;
-      font-size: 11px;
-      letter-spacing: 1px;
-    }
-
-    .total-value {
-      font-size: 13px;
-      text-align: right;
-    }
-
-    /* ── Footer ── */
-    .invoice-footer {
-      text-align: center;
-      font-size: 10px;
-      color: #aaa;
-      border-top: 1px solid #ddd;
-      padding-top: 14px;
-      margin-top: 8px;
-    }
-
-    .pdf-watermark {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 8px;
-      text-align: center;
-      font-size: 8px;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: rgba(17, 17, 17, 0.38);
-      pointer-events: none;
-    }
+    .thanks { margin-top: 7mm; text-align: center; font-size: 9pt; }
   </style>
 </head>
 <body>
-
-  <!-- Letterhead -->
-  <div class="letterhead">
-    <div>
-      <div class="letterhead-brand">
-        {% if settings.logo %}
-          <img src="{{ logo_url }}" class="letterhead-logo" alt="Logo" />
-        {% endif %}
-        <h1 class="letterhead-name">{{ settings.name }}</h1>
-      </div>
-      <p class="letterhead-detail">{{ settings.address }}</p>
-      <p class="letterhead-detail">{{ settings.phone }} · {{ settings.email }}</p>
-      <p class="letterhead-detail">ABN: {{ settings.abn }}</p>
+  <div class="head">
+    <div class="contact">
+      {% if logo_url %}<img src="{{ logo_url }}" alt="">{% endif %}
+      <p class="address">{{ settings.address }}</p>
+      {% if settings.phone %}<p>{{ settings.phone }}</p>{% endif %}
+      {% if settings.email %}<p>@ : {{ settings.email }}</p>{% endif %}
+      {% if settings.abn %}<p>ABN: {{ settings.abn }}</p>{% endif %}
     </div>
-    <div class="invoice-title-block">
-      <h2 class="invoice-title">INVOICE</h2>
-      <p class="invoice-meta">Date: {{ today }}</p>
-      <p class="invoice-meta">Ref: {{ invoice_ref }}</p>
-      <p class="invoice-status">{{ invoice.status }}</p>
-      <p class="invoice-status">Payment: {{ invoice.payment_status }}</p>
+    <div class="title">
+      <p class="business">{% for word in words %}<span>{{ word }}</span> {% endfor %}</p>
+      <p class="heading">Invoice</p>
+    </div>
+    <div class="meta">
+      <p>No. <strong>{{ invoice.number }}</strong></p>
+      <p>Date <strong>{{ invoice.created_at|date:"d/m/Y" }}</strong></p>
     </div>
   </div>
 
-  <!-- Billed To -->
-  <div class="billed-to">
-    <p class="billed-label">Billed To</p>
-    <p class="billed-company">{{ invoice.company_name }}</p>
-    <p class="billed-guest">{{ invoice.guest_name }}</p>
+  <div class="guest">
+    <p class="field"><span>Billed To</span><strong>{{ invoice.company_name }}</strong></p>
+    <p class="field"><span>Guest</span><strong>{{ invoice.guest_name }}</strong></p>
   </div>
 
-  <!-- Duty Slips Table -->
   <table>
     <thead>
       <tr>
         <th>Date</th>
         <th>Duty Type</th>
         <th>Car</th>
-        <th class="col-hrs">Total Hrs</th>
-        <th class="col-hrs">Extra Hrs</th>
+        <th>Total Hrs</th>
+        <th>Extra Hrs</th>
         <th>Total KMs</th>
         <th>Extra KMs</th>
         <th>Driver Bhatta</th>
         <th>Parking</th>
-        <th>Total</th>
+        <th>Amount</th>
       </tr>
     </thead>
     <tbody>
       {% for duty_slip in duty_slips %}
       <tr>
-        <td>{{ duty_slip.date }}</td>
-        <td>{{ duty_slip.duty_type|capfirst }}</td>
+        <td>{{ duty_slip.date|date:"d/m/Y" }}</td>
+        <td>{% if duty_slip.duty_type == "outstation" %}Outstation{% else %}Regular{% endif %}</td>
         <td>{{ duty_slip.car_name }}</td>
-        <td class="col-hrs">{% if duty_slip.total_hrs %}{{ duty_slip.total_hrs }}{% else %}—{% endif %}</td>
-        <td class="col-hrs">{{ duty_slip.extra_hrs }}</td>
+        <td>{{ duty_slip.total_hrs }}</td>
+        <td>{{ duty_slip.extra_hrs }}</td>
         <td>{{ duty_slip.total_kms }}</td>
         <td>{{ duty_slip.extra_kms }}</td>
         <td>{{ currency }}{{ duty_slip.driver_bhatta }}</td>
         <td>{{ currency }}{{ duty_slip.parking }}</td>
         <td>{{ currency }}{{ duty_slip.amount }}</td>
       </tr>
+      {% empty %}
+      <tr><td colspan="10">No duty slips yet.</td></tr>
       {% endfor %}
     </tbody>
     <tfoot>
       <tr>
-        <td colspan="9" class="total-label">TOTAL</td>
-        <td class="total-value">{{ currency }}{{ invoice.total }}</td>
+        <td colspan="9" class="total-label">Total</td>
+        <td>{{ currency }}{{ invoice.total }}</td>
       </tr>
     </tfoot>
   </table>
 
-  <div class="invoice-footer">
-    <p>Thank you for your business.</p>
-  </div>
-
-  <div class="pdf-watermark">
-    Created with Invoicely
-  </div>
-
+  <p class="thanks">Thank you for your business.</p>
 </body>
 </html>

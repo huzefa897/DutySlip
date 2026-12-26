@@ -6,6 +6,7 @@
     @page { size: A4 portrait; margin: 8mm; }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: sans-serif; color: #1d5c99; }
+    {% include "_letterhead.css" %}
 
     .pair { break-after: page; }
     .pair:last-child { break-after: auto; }
@@ -28,26 +29,9 @@
     .logo { width: 23%; }
     .logo img { max-height: 24mm; max-width: 100%; }
     .contact { font-size: 8pt; line-height: 1.35; }
-    .address { white-space: pre-line; }
 
     .title { text-align: center; }
-    .business {
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 14pt;
-      font-weight: bold;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-    .business span { margin: 0 0.2em; }
-    .business span::first-letter { color: #9b2c2c; font-size: 1.3em; }
-    .heading {
-      margin-top: 2mm;
-      color: #9b2c2c;
-      font-size: 11pt;
-      font-weight: bold;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
+    .business { font-size: 14pt; }
 
     .meta { width: 23%; text-align: right; font-size: 9pt; }
     .meta strong { color: #111; }
