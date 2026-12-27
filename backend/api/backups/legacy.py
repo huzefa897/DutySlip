@@ -7,7 +7,7 @@ and "company car rate" for company rate.
 """
 
 from datetime import datetime, timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from api.billing.calculators import HR_THRESHOLD
 
@@ -69,22 +69,25 @@ def _recover_rates(rows):
         amount = Decimal(row["amount"])
         if amount <= 0:
             continue
-        extra_kms_amount = Decimal(row["extra_kms_amount"])
-        extra_hrs_amount = Decimal(row["extra_hrs_amount"])
+        # Each charge was rounded on its own, so the stored amounts don't add
+        # back up to the total. Recompute them unrounded before taking them off.
+        extra = Decimal("0")
+        extra_kms = Decimal(row["extra_kms"])
+        if extra_kms:
+            rate = (Decimal(row["extra_kms_amount"]) / extra_kms).quantize(CENT)
+            row["extra_km_rate"] = str(rate)
+            extra += rate * extra_kms
+        if Decimal(row["extra_hrs"]):
+            hrs = _unrounded_extra_hrs(row)
+            rate = (Decimal(row["extra_hrs_amount"]) / hrs).quantize(CENT)
+            row["extra_hr_rate"] = str(rate)
+            extra += rate * hrs
         row["base_rate"] = str(
             amount
-            - extra_kms_amount
-            - extra_hrs_amount
+            - extra.quantize(CENT, ROUND_HALF_UP)
             - Decimal(row["driver_bhatta"])
             - Decimal(row["parking"])
         )
-        if Decimal(row["extra_kms"]):
-            rate = extra_kms_amount / Decimal(row["extra_kms"])
-            row["extra_km_rate"] = str(rate.quantize(CENT))
-        if Decimal(row["extra_hrs"]):
-            row["extra_hr_rate"] = str(
-                (extra_hrs_amount / _unrounded_extra_hrs(row)).quantize(CENT)
-            )
 
 
 def _unrounded_extra_hrs(row):
