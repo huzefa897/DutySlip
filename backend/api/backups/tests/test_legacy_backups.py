@@ -87,3 +87,27 @@ class VersionOneBackupTests(APITestCase):
         self.client.put(f"/api/duty-slips/{slip.id}/", data, format="json")
         slip.refresh_from_db()
         self.assertEqual(slip.amount, total)
+
+    def test_a_recovered_base_rate_reprices_to_the_same_total(self):
+        # Each extra charge was rounded on its own, so they don't add back up
+        trip = self.backup["trips"][0]
+        trip.update(
+            end_kms="81.11",
+            total_kms="81.11",
+            extra_kms="1.11",
+            extra_kms_amount="2.26",
+            end_time="18:20:00",
+            extra_hrs="1.33",
+            extra_hrs_amount="4.41",
+            row_total="113.68",
+        )
+        for field in ("base_rate", "extra_km_rate", "extra_hr_rate"):
+            del trip[field]
+        self.restore()
+
+        slip = DutySlip.objects.get()
+        self.assertEqual(slip.base_rate, Decimal("100"))
+        data = self.client.get(f"/api/duty-slips/{slip.id}/").data
+        self.client.put(f"/api/duty-slips/{slip.id}/", data, format="json")
+        slip.refresh_from_db()
+        self.assertEqual(slip.amount, Decimal("113.68"))
