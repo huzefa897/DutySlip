@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import api from '../src/api'
-import { useDutySlips } from '../src/composables/useDutySlips'
+import api from '../src/shared/api/client'
+import { useDutySlips } from '../src/features/duty-slips/composables/useDutySlips'
 import { invoice, slip } from './helpers'
 
-vi.mock('../src/api', () => ({ default: { get: vi.fn(), delete: vi.fn() } }))
+vi.mock('../src/shared/api/client', () => ({ default: { get: vi.fn(), delete: vi.fn() } }))
 
 beforeEach(() => {
   vi.clearAllMocks()
