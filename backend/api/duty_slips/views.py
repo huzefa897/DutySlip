@@ -19,7 +19,7 @@ from .services import create_duty_slip, delete_duty_slip, update_duty_slip
 @api_view(["GET", "POST"])
 def duty_slip_list(request):
     if request.method == "GET":
-        duty_slips = DutySlip.objects.all().order_by("-date")
+        duty_slips = DutySlip.objects.select_related("invoice").order_by("-date")
         return Response(DutySlipSerializer(duty_slips, many=True).data)
 
     serializer = DutySlipSerializer(data=request.data)
