@@ -1,8 +1,7 @@
 import api from '../../shared/api/client'
+import { downloadBase } from '../../shared/api/downloadBase'
 
-const baseUrl = import.meta.env.VITE_API_URL || '/api'
-
-export const invoiceFileUrl = (id, kind) => `${baseUrl}/invoices/${id}/${kind}/`
+export const invoiceFileUrl = (id, kind) => `${downloadBase}/invoices/${id}/${kind}/`
 export const invoiceEditUrl = id => `/invoices/${id}/edit/`
 export const invoiceEditSlipUrl = (id, slipId) => `${invoiceEditUrl(id)}${slipId}/`
 

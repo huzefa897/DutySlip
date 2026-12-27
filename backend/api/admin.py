@@ -7,6 +7,7 @@ from .models import (
     BusinessSettings,
     CompanyRate,
     Guest,
+    AuditEntry,
 )
 
 admin.site.register(Company)
@@ -16,3 +17,4 @@ admin.site.register(DutySlip)
 admin.site.register(BusinessSettings)
 admin.site.register(CompanyRate)
 admin.site.register(Guest)
+admin.site.register(AuditEntry)

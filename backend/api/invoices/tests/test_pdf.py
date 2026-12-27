@@ -5,22 +5,24 @@ from django.test import SimpleTestCase
 
 from api.common.testing import PNG_LOGO, Base
 from api.models import Invoice
-from api.invoices.pdf import InvoiceURLFetcher
+from api.common.pdf import DocumentURLFetcher
 
 
 class InvoiceReferenceTests(Base):
-    def test_reference_year_is_the_invoice_year(self):
+    def test_the_reference_is_the_stored_number_whatever_the_date(self):
         invoice = Invoice.objects.create(company=self.company)
         Invoice.objects.filter(pk=invoice.pk).update(
             created_at=datetime(2024, 3, 1, tzinfo=timezone.utc)
         )
         res = self.client.get(f"/api/invoices/{invoice.id}/excel/")
-        self.assertIn("786/110/2024", res["Content-Disposition"])
+        # Slashes can't be in a file name
+        expected = invoice.number.replace("/", "-")
+        self.assertIn(f"invoice-{expected}.xlsx", res["Content-Disposition"])
 
 
-class InvoicePdfFetcherTests(SimpleTestCase):
+class PdfFetcherTests(SimpleTestCase):
     def test_only_embedded_data_and_google_fonts_are_fetched(self):
-        fetcher = InvoiceURLFetcher()
+        fetcher = DocumentURLFetcher()
         with mock.patch("weasyprint.urls.URLFetcher.fetch") as fetch:
             for url in (
                 PNG_LOGO,

@@ -8,4 +8,4 @@ class CompanyRateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CompanyRate
-        fields = "__all__"
+        exclude = ["deleted_at"]

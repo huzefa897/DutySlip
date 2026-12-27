@@ -1,6 +1,7 @@
 import api from '../../shared/api/client'
+import { downloadBase } from '../../shared/api/downloadBase'
 
-export const backupDownloadUrl = `${import.meta.env.VITE_API_URL || '/api'}/backup/`
+export const backupDownloadUrl = `${downloadBase}/backup/`
 
 export const pushBackup = () => api.post('/backup/github/push/')
 export const listBackups = () => api.get('/backup/github/list/')

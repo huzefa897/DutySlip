@@ -1,0 +1,18 @@
+/* Shared by the printed duty slip and invoice: the business name and title */
+.business {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.business span { margin: 0 0.2em; }
+.business span::first-letter { color: #9b2c2c; font-size: 1.3em; }
+.heading {
+  margin-top: 2mm;
+  color: #9b2c2c;
+  font-size: 11pt;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.address { white-space: pre-line; }

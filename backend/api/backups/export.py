@@ -6,7 +6,9 @@ import json
 from django.core.serializers.json import DjangoJSONEncoder
 
 from api.models import (
+    AuditEntry,
     BusinessSettings,
+    BusinessSnapshot,
     Car,
     Company,
     CompanyRate,
@@ -24,12 +26,14 @@ def get_backup_data():
     data = {
         "version": "2.0",
         "exported_at": datetime.datetime.now(),
-        "companies": list(Company.objects.values()),
-        "guests": list(Guest.objects.values()),
-        "cars": list(Car.objects.values()),
-        "company_rates": list(CompanyRate.objects.values()),
-        "invoices": list(Invoice.objects.values()),
-        "duty_slips": list(DutySlip.objects.values()),
+        "companies": list(Company.all_objects.values()),
+        "guests": list(Guest.all_objects.values()),
+        "cars": list(Car.all_objects.values()),
+        "company_rates": list(CompanyRate.all_objects.values()),
+        "audit_entries": list(AuditEntry.objects.order_by("id").values()),
+        "business_snapshots": list(BusinessSnapshot.objects.values()),
+        "invoices": list(Invoice.all_objects.values()),
+        "duty_slips": list(DutySlip.all_objects.values()),
         "business_settings": settings_rows,
     }
     return json.loads(json.dumps(data, cls=DjangoJSONEncoder))

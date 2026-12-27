@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @page { size: A4 portrait; margin: 8mm; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: sans-serif; color: #1d5c99; }
+    {% include "_letterhead.css" %}
+
+    .pair { break-after: page; }
+    .pair:last-child { break-after: auto; }
+
+    /* Exact size: two of these plus a gap fill one page */
+    .slip {
+      position: relative;
+      width: 194mm;
+      height: 136mm;
+      overflow: hidden;
+      margin-bottom: 8mm;
+      padding: 5mm 6mm;
+      border: 1px solid #1d5c99;
+    }
+
+    .head, .line { display: table; width: 100%; table-layout: fixed; }
+    .head > div, .field { display: table-cell; vertical-align: top; }
+
+    /* The logo and the number are equally wide, so the name sits in the middle */
+    .logo { width: 23%; }
+    .logo img { max-height: 24mm; max-width: 100%; }
+    .contact { font-size: 8pt; line-height: 1.35; }
+
+    .title { text-align: center; }
+    .business { font-size: 14pt; }
+
+    .meta { width: 23%; text-align: right; font-size: 9pt; }
+    .meta strong { color: #111; }
+
+    .group { margin-top: 3.5mm; }
+    .line { margin-top: 2.2mm; font-size: 8.5pt; }
+    .field { padding-right: 3mm; white-space: nowrap; }
+    .field:last-child { padding-right: 0; }
+    .field > span { display: table; width: 100%; }
+    .label { display: table-cell; width: 1%; padding-right: 0.8mm; }
+    .value {
+      display: table-cell;
+      height: 4.5mm;
+      overflow: hidden;
+      border-bottom: 1px dotted #1d5c99;
+      color: #2b2b2b;
+      padding-left: 3mm;
+    }
+
+    .foot { position: absolute; left: 6mm; right: 6mm; bottom: 5mm; }
+    .further { width: 60%; }
+    .signature {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 42mm;
+      padding-top: 1.5mm;
+      border-top: 1px solid #1d5c99;
+      text-align: center;
+      font-size: 8.5pt;
+    }
+  </style>
+</head>
+<body>
+  {% for pair in pages %}
+  <div class="pair">
+    {% for slip in pair %}
+    <div class="slip">
+      <div class="head">
+        <div class="logo">
+          {% if slip.business.logo %}<img src="{{ slip.business.logo }}" alt="">{% endif %}
+        </div>
+        <div class="title">
+          <p class="business">{% for word in slip.words %}<span>{{ word }}</span> {% endfor %}</p>
+          <p class="contact address">{{ slip.business.address }}</p>
+          <p class="contact">{{ slip.business.phone }}{% if slip.business.phone and slip.business.email %} · {% endif %}{{ slip.business.email|default_if_none:"" }}</p>
+          <p class="heading">Duty Slip</p>
+        </div>
+        <div class="meta">
+          <p>No. <strong>{{ slip.record.id }}</strong></p>
+          <p>Date <strong>{{ slip.record.date|date:"d/m/Y" }}</strong></p>
+        </div>
+      </div>
+
+      {% for group in slip.groups %}
+      <div class="group">
+        {% for line in group %}
+        <div class="line">
+          {% for label, value in line %}
+          <div class="field"><span><span class="label">{{ label }}</span><span class="value">{% if value %}{{ value }}{% else %}&nbsp;{% endif %}</span></span></div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+
+      <div class="foot">
+        <div class="further">
+          <div class="line"><div class="field"><span><span class="label">Further Requirement Date</span><span class="value">&nbsp;</span></span></div></div>
+          <div class="line">
+            <div class="field"><span><span class="label">Time</span><span class="value">&nbsp;</span></span></div>
+            <div class="field"><span><span class="label">Place</span><span class="value">&nbsp;</span></span></div>
+          </div>
+          <div class="line"><div class="field"><span><span class="label">Car Booked by</span><span class="value">&nbsp;</span></span></div></div>
+        </div>
+        <p class="signature">Guest's Signature</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</body>
+</html>

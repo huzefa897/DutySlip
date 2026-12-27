@@ -1,48 +1,30 @@
 """Render an invoice as a PDF document."""
 
-from urllib.parse import urlsplit
-
-from django.template.loader import render_to_string
-from weasyprint import HTML
-from weasyprint.urls import URLFetcher
+from api.billing.calculators import display_hours
+from api.common.money import currency_symbol
+from api.common.pdf import render_document
 
 
-# The only web hosts invoice.html needs
-PDF_FONT_HOSTS = {"fonts.googleapis.com", "fonts.gstatic.com"}
+def _hours(duty_slip):
+    """As the screen shows them: 8, 8.33, or a dash without both times."""
+    if not duty_slip.start_time or not duty_slip.end_time:
+        return "-"
+    return f"{display_hours(duty_slip).normalize():f}"
 
 
-class InvoiceURLFetcher(URLFetcher):
-    """Stops a logo from making the server read local files or call other hosts."""
-
-    def __init__(self):
-        # A redirect could lead anywhere, so none are followed
-        super().__init__(allow_redirects=False)
-
-    def fetch(self, url, headers=None):
-        parts = urlsplit(url)
-        is_font = parts.scheme == "https" and parts.netloc in PDF_FONT_HOSTS
-        if parts.scheme != "data" and not is_font:
-            raise ValueError(f"Blocked in invoice PDF: {url[:200]}")
-        return super().fetch(url, headers)
-
-
-def build_invoice_html(
-    invoice, duty_slips, biz, currency, invoice_ref, logo_url, today, request_base_url
-):
-    html_string = render_to_string(
+def invoice_document(invoice, business, base_url):
+    duty_slips = list(invoice.duty_slips.order_by("date"))
+    for duty_slip in duty_slips:
+        duty_slip.total_hrs = _hours(duty_slip)
+    return render_document(
         "invoice.html",
         {
             "invoice": invoice,
             "duty_slips": duty_slips,
-            "settings": biz,
-            "currency": currency,
-            "invoice_ref": invoice_ref,
-            "logo_url": logo_url,
-            "today": today,
+            "settings": business,
+            "currency": currency_symbol(business),
+            "words": (business.name if business else "").split(),
+            "logo_url": business.logo if business and business.logo else "",
         },
+        base_url,
     )
-    return HTML(
-        string=html_string,
-        base_url=request_base_url,
-        url_fetcher=InvoiceURLFetcher(),
-    ).render()

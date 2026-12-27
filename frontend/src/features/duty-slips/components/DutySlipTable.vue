@@ -6,101 +6,11 @@
     <div class="no-print">
       <slot />
 
-      <section class="section-card">
-        <div class="filters-grid">
-          <input
-            v-model="filters.guest_name"
-            type="text"
-            placeholder="Search guest name..."
-            class="input"
-          >
-          <select
-            v-if="!forInvoice"
-            v-model="filters.company"
-            class="input"
-          >
-            <option value="">
-              All Companies
-            </option>
-            <option
-              v-for="c in companies"
-              :key="c.id"
-              :value="c.id"
-            >
-              {{ c.name }}
-            </option>
-          </select>
-          <div class="filter-stack">
-            <select
-              v-model="filters.car"
-              class="input"
-            >
-              <option value="">
-                All Cars
-              </option>
-              <option
-                v-for="c in cars"
-                :key="c.id"
-                :value="c.id"
-              >
-                {{ c.name }}
-              </option>
-            </select>
-            <select
-              v-if="!forInvoice"
-              v-model="filters.duty_type"
-              class="input"
-            >
-              <option value="">
-                All Duty Types
-              </option>
-              <option value="regular">
-                Regular
-              </option>
-              <option value="outstation">
-                Outstation
-              </option>
-            </select>
-          </div>
-          <div class="quick-actions-row">
-            <input
-              v-model="filters.date_from"
-              type="date"
-              class="input"
-            >
-            <input
-              v-model="filters.date_to"
-              type="date"
-              class="input"
-            >
-          </div>
-        </div>
-
-        <div class="filter-summary">
-          <p class="filter-count">
-            Showing {{ filteredDutySlips.length }} of {{ dutySlips.length }} duty slips
-            <span v-if="selectedDutySlipIds.length">
-              · {{ selectedDutySlipIds.length }} selected
-            </span>
-          </p>
-          <div class="quick-actions-row">
-            <button
-              v-if="selectedDutySlipIds.length"
-              class="clear-filters"
-              @click="clearSelection"
-            >
-              Clear selection
-            </button>
-            <button
-              v-if="isFiltered"
-              class="clear-filters"
-              @click="clearFilters"
-            >
-              Clear filters
-            </button>
-          </div>
-        </div>
-      </section>
+      <DutySlipFilters
+        v-model="filters"
+        v-model:sort="sort"
+        :for-invoice="forInvoice"
+      />
 
       <SkeletonList
         v-if="source.loading"
@@ -134,37 +44,28 @@
         class="table-card"
       >
         <div class="table-shell">
-          <table class="data-table">
+          <table class="data-table data-table--stacks">
             <thead>
               <tr>
                 <th>
-                  <label class="entry-select">
-                    <input
-                      type="checkbox"
-                      class="sr-only"
-                      aria-label="Select all duty slips on this page"
-                      :checked="allVisibleSelected"
-                      :disabled="paginatedDutySlips.length === 0"
-                      @change="toggleVisibleDutySlips($event.target.checked)"
-                    >
-                    <span
-                      class="slip-checkbox"
-                      :class="{ 'slip-checkbox--checked': allVisibleSelected }"
-                    />
-                  </label>
+                  <SelectBox
+                    label="Select all duty slips on this page"
+                    :checked="allVisibleSelected"
+                    :disabled="paginatedDutySlips.length === 0"
+                    @change="toggleVisibleDutySlips"
+                  />
                 </th>
                 <th>Date</th>
-                <th>Guest</th>
                 <th>Company</th>
                 <th>Car</th>
-                <th>KMs</th>
-                <th>Extra Hrs</th>
+                <th>Total KMs</th>
+                <th>Total Hrs</th>
                 <th>Amount</th>
                 <th v-if="!forInvoice">
-                  Invoice
+                  <span class="sr-only">Invoice</span>
                 </th>
                 <th class="data-table__actions">
-                  Actions
+                  <span class="sr-only">Actions</span>
                 </th>
               </tr>
             </thead>
@@ -176,66 +77,92 @@
                 :class="{ 'entry-row--selected': selectedDutySlipIds.includes(dutySlip.id) }"
                 @click="openSlip($event, dutySlip)"
               >
-                <td>
-                  <label class="entry-select">
-                    <input
-                      v-model="selectedDutySlipIds"
-                      type="checkbox"
-                      class="sr-only"
-                      :value="dutySlip.id"
-                    >
-                    <span
-                      class="slip-checkbox"
-                      :class="{ 'slip-checkbox--checked': selectedDutySlipIds.includes(dutySlip.id) }"
-                    />
-                  </label>
+                <td class="data-table__select">
+                  <SelectBox
+                    :label="`Select duty slip of ${dutySlip.guest_name}, ${dutySlip.date}`"
+                    :checked="selectedDutySlipIds.includes(dutySlip.id)"
+                    @change="toggleDutySlip(dutySlip.id, $event)"
+                  />
                 </td>
-                <td class="data-table__numeric data-table__muted">
+                <td
+                  class="data-table__numeric data-table__muted"
+                  data-label="Date"
+                >
                   {{ dutySlip.date }}
                 </td>
-                <td>
-                  <template v-if="forInvoice">
-                    {{ dutySlip.guest_name }}
-                  </template>
+                <td data-label="Company">
+                  <span class="cell-title">{{ dutySlip.company_name }}</span>
+                  <span
+                    v-if="forInvoice"
+                    class="cell-subtitle"
+                  >{{ dutySlip.guest_name }}</span>
                   <router-link
                     v-else
                     :to="`/duty-slips/${dutySlip.id}`"
+                    class="cell-subtitle"
                   >
                     {{ dutySlip.guest_name }}
                   </router-link>
                 </td>
-                <td class="data-table__muted">
-                  {{ dutySlip.company_name }}
-                </td>
-                <td class="data-table__muted">
+                <td
+                  class="data-table__muted"
+                  data-label="Car"
+                >
                   {{ dutySlip.car_name }}
                 </td>
-                <td class="data-table__numeric data-table__muted">
+                <td
+                  class="data-table__numeric data-table__muted"
+                  data-label="Total KMs"
+                >
                   {{ dutySlip.total_kms }}
                 </td>
-                <td class="data-table__numeric data-table__muted">
-                  {{ dutySlip.extra_hrs }}h extra
+                <td
+                  class="data-table__numeric data-table__muted"
+                  data-label="Total Hrs"
+                >
+                  {{ totalHours(dutySlip) }}
                 </td>
-                <td class="data-table__numeric data-table__accent">
+                <td
+                  class="data-table__numeric data-table__accent"
+                  data-label="Amount"
+                >
                   {{ currencySymbol }}{{ dutySlip.amount }}
                 </td>
-                <td v-if="!forInvoice">
-                  <span
+                <td
+                  v-if="!forInvoice"
+                  data-label="Invoice"
+                >
+                  <HoverHint
                     v-if="dutySlip.invoice"
-                    class="status-badge status-badge--paid"
+                    :text="invoiceName(dutySlip)"
                   >
-                    INV-{{ formatSlipId(dutySlip.invoice, dutySlip.invoice_created_at) }}
-                  </span>
-                  <span
+                    <router-link
+                      :to="`/invoices/${dutySlip.invoice}`"
+                      class="cell-icon"
+                      :aria-label="invoiceName(dutySlip)"
+                    >
+                      <InvoiceIcon :other="ScrollText" />
+                    </router-link>
+                  </HoverHint>
+                  <HoverHint
                     v-else
-                    class="status-badge status-badge--draft"
-                  >unassigned</span>
+                    text="Not on an invoice yet"
+                  >
+                    <span
+                      class="cell-icon cell-icon--empty"
+                      role="img"
+                      tabindex="0"
+                      aria-label="Unassigned"
+                    >
+                      <FileQuestionMark :size="18" />
+                    </span>
+                  </HoverHint>
                 </td>
                 <td class="data-table__actions">
                   <div class="data-table__actions-group data-table__actions-group--compact">
                     <RowActionMenu
-                      :show-view="!forInvoice"
-                      @view="router.push(`/duty-slips/${dutySlip.id}`)"
+                      :show-assign="!forInvoice"
+                      @assign="assigningDutySlip = dutySlip"
                       @edit="editDutySlip(dutySlip)"
                       @delete="deleteDutySlip(dutySlip.id)"
                     />
@@ -350,7 +277,7 @@
             <td>{{ dutySlip.extra_hrs }}</td>
             <td>{{ currencySymbol }}{{ dutySlip.driver_bhatta }}</td>
             <td>{{ currencySymbol }}{{ dutySlip.parking }}</td>
-            <td>{{ dutySlip.invoice ? formatSlipId(dutySlip.invoice, dutySlip.invoice_created_at) : 'Unassigned' }}</td>
+            <td>{{ dutySlip.invoice ? dutySlip.invoice_number : 'Unassigned' }}</td>
             <td>{{ currencySymbol }}{{ dutySlip.amount }}</td>
           </tr>
         </tbody>
@@ -378,6 +305,12 @@
         @close="showModal = false; editingDutySlip = null"
         @saved="onDutySlipSaved"
       />
+      <AssignInvoiceModal
+        v-if="assigningDutySlip"
+        :duty-slip="assigningDutySlip"
+        @close="assigningDutySlip = null"
+        @assign="assignDutySlip"
+      />
       <ConfirmDialog
         :visible="confirmVisible"
         :title="confirmTitle"
@@ -394,18 +327,25 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { FileQuestionMark, ScrollText } from '@lucide/vue'
+import InvoiceIcon from '../../invoices/components/InvoiceIcon.vue'
 import { exportDutySlips } from '../api'
 import { currencySymbol } from '../../../shared/stores/currency'
 import { notify } from '../../../shared/stores/notification'
-import { formatSlipId } from '../../../shared/utils/formatId'
 import { buildDutySlipReport, formatDutyType } from '../dutySlipReport'
 import { useConfirm } from '../../../shared/composables/useConfirm'
 import { usePagination } from '../../../shared/composables/usePagination'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog.vue'
+import HoverHint from '../../../shared/components/HoverHint.vue'
 import PaginationBar from '../../../shared/components/PaginationBar.vue'
 import RowActionMenu from '../../../shared/components/RowActionMenu.vue'
+import SelectBox from '../../../shared/components/SelectBox.vue'
 import SkeletonList from '../../../shared/components/SkeletonList.vue'
+import AssignInvoiceModal from './AssignInvoiceModal.vue'
+import DutySlipFilters from './DutySlipFilters.vue'
 import DutySlipFormModal from './DutySlipFormModal.vue'
+import { emptyFilters, filterDutySlips, sortDutySlips } from '../dutySlipFilters'
+import { totalHours } from '../totalHours'
 
 const props = defineProps({
   // Where the slips come from: see useDutySlips
@@ -419,8 +359,6 @@ const { visible: confirmVisible, title: confirmTitle, message: confirmMessage,
 
 const forInvoice = computed(() => Boolean(props.source.invoiceId))
 const dutySlips = computed(() => props.source.slips)
-const cars = computed(() => props.source.cars)
-const companies = computed(() => props.source.companies)
 const router = useRouter()
 
 // A click anywhere on the row opens the slip, except on its own controls
@@ -432,6 +370,7 @@ function openSlip(event, dutySlip) {
 const showModal = ref(false)
 const editingDutySlip = ref(null)
 const downloadingExcel = ref(false)
+const assigningDutySlip = ref(null)
 
 function editDutySlip(dutySlip) {
   editingDutySlip.value = dutySlip
@@ -450,41 +389,15 @@ const invoiceFormProps = computed(() => {
   }
 })
 
-const filters = ref({
-  guest_name: '',
-  company: '',
-  car: '',
-  duty_type: '',
-  date_from: '',
-  date_to: '',
-})
+const filters = ref(emptyFilters())
 
-const isFiltered = computed(() =>
-  Object.values(filters.value).some(v => v !== '')
-)
-
-const filteredDutySlips = computed(() => {
-  return dutySlips.value.filter(t => {
-    if (filters.value.guest_name &&
-      !t.guest_name.toLowerCase().includes(filters.value.guest_name.toLowerCase()))
-      return false
-    if (filters.value.company && String(t.company) !== String(filters.value.company))
-      return false
-    if (filters.value.car && String(t.car) !== String(filters.value.car))
-      return false
-    if (filters.value.duty_type && String(t.duty_type) !== String(filters.value.duty_type))
-      return false
-    if (filters.value.date_from && t.date < filters.value.date_from)
-      return false
-    if (filters.value.date_to && t.date > filters.value.date_to)
-      return false
-    return true
-  })
-})
+const sort = ref('')
+const sortedDutySlips = computed(() => sortDutySlips(dutySlips.value, sort.value))
+const filteredDutySlips = computed(() => filterDutySlips(sortedDutySlips.value, filters.value))
 
 const selectedDutySlips = computed(() => {
   const selected = new Set(selectedDutySlipIds.value.map(id => String(id)))
-  return dutySlips.value.filter(t => selected.has(String(t.id)))
+  return sortedDutySlips.value.filter(t => selected.has(String(t.id)))
 })
 
 const dutySlipsToPrint = computed(() =>
@@ -512,16 +425,10 @@ const printDate = computed(() =>
 
 const printFilterSummary = computed(() => {
   const parts = []
-  if (filters.value.guest_name) parts.push(`Guest: ${filters.value.guest_name}`)
-  if (filters.value.company) {
-    const company = companies.value.find(c => String(c.id) === String(filters.value.company))
-    parts.push(`Company: ${company?.name || filters.value.company}`)
-  }
-  if (filters.value.car) {
-    const car = cars.value.find(c => String(c.id) === String(filters.value.car))
-    parts.push(`Car: ${car?.name || filters.value.car}`)
-  }
-  if (filters.value.duty_type) parts.push(`Type: ${formatDutyType(filters.value.duty_type)}`)
+  const { search, scope, duty_type, invoice } = filters.value
+  if (search) parts.push(`Search${scope ? ` by ${scope}` : ''}: ${search}`)
+  if (duty_type) parts.push(`Type: ${formatDutyType(duty_type)}`)
+  if (invoice) parts.push(invoice === 'assigned' ? 'Assigned' : 'Unassigned')
   if (filters.value.date_from) parts.push(`From: ${filters.value.date_from}`)
   if (filters.value.date_to) parts.push(`To: ${filters.value.date_to}`)
   return parts.join(' | ')
@@ -558,27 +465,14 @@ function printReport() {
 async function downloadDutySlipsExcel() {
   downloadingExcel.value = true
   try {
-    const params = {}
-    if (selectedDutySlipIds.value.length > 0) {
-      params.ids = selectedDutySlipIds.value.join(',')
-    } else {
-      if (filters.value.guest_name) params.guest_name = filters.value.guest_name
-      if (filters.value.company) params.company = filters.value.company
-      if (filters.value.car) params.car = filters.value.car
-      if (filters.value.duty_type) params.duty_type = filters.value.duty_type
-      if (filters.value.date_from) params.date_from = filters.value.date_from
-      if (filters.value.date_to) params.date_to = filters.value.date_to
-    }
-
     const response = await exportDutySlips({
       responseType: 'blob',
-      params,
+      params: { ids: selectedDutySlipIds.value.join(',') },
     })
     const blobUrl = window.URL.createObjectURL(response.data)
     const link = document.createElement('a')
     link.href = blobUrl
-    const suffix = selectedDutySlipIds.value.length > 0 ? 'selected' : 'filtered'
-    link.download = `duty-slips-export-${suffix}-${new Date().toISOString().slice(0, 10).replaceAll('-', '')}.xlsx`
+    link.download = `duty-slips-export-selected-${new Date().toISOString().slice(0, 10).replaceAll('-', '')}.xlsx`
     document.body.appendChild(link)
     link.click()
     link.remove()
@@ -599,6 +493,12 @@ function clearSelection() {
   selectedDutySlipIds.value = []
 }
 
+function toggleDutySlip(id, checked) {
+  selectedDutySlipIds.value = checked
+    ? [...selectedDutySlipIds.value, id]
+    : selectedDutySlipIds.value.filter(selected => selected !== id)
+}
+
 function toggleVisibleDutySlips(checked) {
   const visibleIds = paginatedDutySlips.value.map(t => t.id)
   if (checked) {
@@ -608,9 +508,6 @@ function toggleVisibleDutySlips(checked) {
   }
 }
 
-function clearFilters() {
-  filters.value = { guest_name: '', company: '', car: '', duty_type: '', date_from: '', date_to: '' }
-}
 const {
   paginated: paginatedDutySlips,
   currentPage,
@@ -628,12 +525,36 @@ watch(dutySlips, (list) => {
 async function deleteDutySlip(id) {
   const ok = await ask({
     title: 'Delete Duty Slip',
-    message: 'Are you sure you want to delete this duty slip? This cannot be undone.',
+    message: 'Delete this duty slip? It is removed from your lists and totals.',
     confirmLabel: 'Delete',
   })
   if (!ok) return
-  if (await props.source.remove(id)) notify('Duty Slip deleted.')
-  else notify('Failed to delete duty slip.', 'error')
+  const refused = await props.source.remove(id)
+  if (refused) notify(refused, 'error')
+  else notify('Duty Slip deleted.')
+}
+
+async function assignDutySlip(invoiceId) {
+  const slip = assigningDutySlip.value
+  const ok = await ask({
+    title: 'Assign Duty Slip',
+    message: `Add ${slip.guest_name}'s duty slip of ${slip.date} to this invoice?`,
+    confirmLabel: 'Assign',
+    destructive: false,
+  })
+  if (!ok) return
+
+  const refusal = await props.source.assign(slip.id, invoiceId)
+  if (refusal) {
+    notify(refusal, 'error')
+    return
+  }
+  assigningDutySlip.value = null
+  notify('Duty Slip assigned.')
+}
+
+function invoiceName(slip) {
+  return `Invoice ${slip.invoice_number}`
 }
 
 async function onDutySlipSaved() {
@@ -652,23 +573,6 @@ onMounted(() => props.source.load())
 .duty-slips-print {
   color: #111;
   font-family: Arial, sans-serif;
-}
-
-.filter-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  width: 100%;
-}
-
-.filter-stack .input {
-  width: 100%;
-  min-width: 0;
-  height: 48px;
-}
-
-.quick-actions-row .input {
-  height: 48px;
 }
 
 .print-header {

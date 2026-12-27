@@ -1,8 +1,6 @@
 import { reactive } from 'vue'
-import { listCompanies } from '../../companies/api'
 import { dutySlipUrl, listDutySlips, deleteDutySlip } from '../api'
-import { listCars } from '../../fleet/api'
-import { invoiceEditSlipUrl, getInvoiceEdit } from '../../invoices/api'
+import { assignDutySlips, invoiceEditSlipUrl, getInvoiceEdit } from '../../invoices/api'
 
 // Duty slips from one place: all of them, or one invoice's through its edit endpoint
 export function useDutySlips(invoiceId = null) {
@@ -10,12 +8,11 @@ export function useDutySlips(invoiceId = null) {
     invoiceId,
     invoice: null,
     slips: [],
-    cars: [],
-    companies: [],
     loading: true,
     loadFailed: false,
     load,
     remove,
+    assign,
     saveUrl: slip => (invoiceId ? invoiceEditSlipUrl(invoiceId, slip.id) : null),
   })
 
@@ -23,18 +20,10 @@ export function useDutySlips(invoiceId = null) {
     const { data } = await getInvoiceEdit(invoiceId)
     source.invoice = data.invoice
     source.slips = data.duty_slips
-    source.cars = [...new Map(data.duty_slips.map(s => [s.car, { id: s.car, name: s.car_name }])).values()]
   }
 
   async function loadAllSlips() {
-    const [slips, cars, companies] = await Promise.all([
-      listDutySlips(),
-      listCars(),
-      listCompanies(),
-    ])
-    source.slips = slips.data
-    source.cars = cars.data
-    source.companies = companies.data
+    source.slips = (await listDutySlips()).data
   }
 
   async function load() {
@@ -49,14 +38,26 @@ export function useDutySlips(invoiceId = null) {
   }
 
   // Resolves to whether the slip was deleted
+  // Resolves to why the server refused, or null once the slip is gone
   async function remove(id) {
     try {
       await deleteDutySlip(invoiceId ? invoiceEditSlipUrl(invoiceId, id) : dutySlipUrl(id))
-    } catch {
-      return false
+    } catch (error) {
+      return error.response?.data?.error || 'Failed to delete duty slip.'
     }
     await load()
-    return true
+    return null
+  }
+
+  // Resolves to why the server refused, or null once the slip has moved
+  async function assign(slipId, targetInvoiceId) {
+    try {
+      await assignDutySlips(targetInvoiceId, { duty_slip_ids: [slipId] })
+    } catch (error) {
+      return error.response?.data?.error || 'Failed to assign the duty slip.'
+    }
+    await load()
+    return null
   }
 
   return source

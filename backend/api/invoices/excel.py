@@ -119,7 +119,7 @@ def build_invoice_sheet(ws, invoice, duty_slips, biz, currency, invoice_ref):
     )
 
     set_merged(
-        "A10:F10", invoice.company.name, font=Font(bold=True, size=11), align=LEFT_AL
+        "A10:F10", invoice.company_name, font=Font(bold=True, size=11), align=LEFT_AL
     )
     set_merged(
         "H10:M10",
@@ -128,9 +128,9 @@ def build_invoice_sheet(ws, invoice, duty_slips, biz, currency, invoice_ref):
         align=RIGHT_AL,
     )
 
-    if invoice.company.abn:
+    if invoice.company_abn:
         set_merged(
-            "A11:F11", f"ABN: {invoice.company.abn}", font=GRAY_FONT, align=LEFT_AL
+            "A11:F11", f"ABN: {invoice.company_abn}", font=GRAY_FONT, align=LEFT_AL
         )
     set_merged(
         "H11:M11",
@@ -188,7 +188,7 @@ def build_invoice_sheet(ws, invoice, duty_slips, biz, currency, invoice_ref):
         write_data_cell(
             data_row, 1, duty_slip.date.strftime("%d/%m/%Y"), None, row_fill
         )
-        write_data_cell(data_row, 2, duty_slip.car.name, None, row_fill)
+        write_data_cell(data_row, 2, duty_slip.car_name, None, row_fill)
         write_data_cell(data_row, 3, float(duty_slip.start_kms), NUM_FMT, row_fill)
         write_data_cell(data_row, 4, float(duty_slip.end_kms), NUM_FMT, row_fill)
         write_data_cell(data_row, 5, float(duty_slip.total_kms), NUM_FMT, row_fill)

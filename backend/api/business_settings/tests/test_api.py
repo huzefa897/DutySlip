@@ -17,6 +17,7 @@ class BusinessSettingsContractTests(Base):
             set(response.data),
             {
                 "id",
+                "invoice_prefix",
                 "name",
                 "abn",
                 "address",

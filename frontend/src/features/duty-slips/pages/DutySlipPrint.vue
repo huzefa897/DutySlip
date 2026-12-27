@@ -38,7 +38,7 @@
         v-for="dutySlip in pair"
         :key="dutySlip.id"
         :duty-slip="dutySlip"
-        :business="business"
+        :business="dutySlip.business_details || business"
       />
     </section>
   </div>
@@ -48,7 +48,7 @@
 import ActionBar from '../../../shared/components/ActionBar.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { listDutySlips } from '../api'
+import { getDutySlipDocuments } from '../api'
 import { getSettings } from '../../settings/api'
 import DutySlipSheet from '../components/DutySlipSheet.vue'
 import SkeletonList from '../../../shared/components/SkeletonList.vue'
@@ -73,7 +73,7 @@ onMounted(async () => {
   const ids = String(route.query.ids || '').split(',').map(Number).filter(Boolean)
   try {
     const [dutySlipsRes, settingsRes] = await Promise.all([
-      listDutySlips(),
+      ids.length ? getDutySlipDocuments(ids) : { data: [] },
       getSettings(),
     ])
     const byId = new Map(dutySlipsRes.data.map(t => [t.id, t]))

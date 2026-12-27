@@ -48,6 +48,10 @@ class RenameMigrationTests(TransactionTestCase):
             trip_type="regular",
         )
 
+        old.get_model("api", "BusinessSettings").objects.create(
+            name="Biz", abn="1", address="x", phone="1", email="a@b.co"
+        )
+
         new = migrate(MigrationExecutor(connection).loader.graph.leaf_nodes())
 
         slip = new.get_model("api", "DutySlip").objects.get()
@@ -58,7 +62,19 @@ class RenameMigrationTests(TransactionTestCase):
         self.assertEqual(slip.invoice.duty_type, "regular")
         self.assertEqual(slip.invoice.duty_slips.get(), slip)
         self.assertEqual((slip.amount, slip.invoice.total), (75, 75))
+        # Invoices issued before numbers were stored keep the one they showed
+        number = f"786/110/{slip.invoice.created_at.year}{slip.invoice.id:03}"
+        self.assertEqual(
+            (slip.invoice.number, slip.invoice.serial), (number, slip.invoice.id)
+        )
         self.assertEqual(slip.company.company_rates.get().base_rate, 90)
+        self.assertEqual((slip.car_name, slip.company_name), ("Camry", "A"))
+        self.assertEqual(
+            (slip.invoice.company_name, slip.invoice.company_abn), ("A", "1")
+        )
+        self.assertEqual(
+            (slip.business.name, slip.invoice.business.name), ("Biz", "Biz")
+        )
 
     def test_a_recovered_base_rate_leaves_out_rounding(self):
         old = migrate([("api", "0012_dutyslip_party_fk")])

@@ -1,11 +1,19 @@
 <template>
   <DropdownMenuRoot>
     <DropdownMenuTrigger
-      class="btn-secondary inline-flex items-center gap-1.5"
+      class="btn-secondary inline-flex items-center"
       :disabled="busy"
+      :aria-label="busy ? 'Preparing download' : 'Download'"
+      title="Download"
     >
-      {{ busy ? 'Preparing...' : 'Export' }}
-      <ChevronDown
+      <LoaderCircle
+        v-if="busy"
+        :size="16"
+        class="animate-spin"
+        aria-hidden="true"
+      />
+      <Download
+        v-else
         :size="16"
         aria-hidden="true"
       />
@@ -18,34 +26,18 @@
         :side-offset="10"
       >
         <DropdownMenuItem
+          v-for="item in items"
+          :key="item.event"
           class="nav-menu__item cursor-pointer"
-          @select="$emit('print')"
+          :disabled="item.disabled"
+          @select="$emit(item.event)"
         >
-          <Printer
+          <component
+            :is="item.icon"
             :size="16"
             aria-hidden="true"
           />
-          Print
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          class="nav-menu__item cursor-pointer"
-          @select="$emit('pdf')"
-        >
-          <FileText
-            :size="16"
-            aria-hidden="true"
-          />
-          Download PDF
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          class="nav-menu__item cursor-pointer"
-          @select="$emit('excel')"
-        >
-          <FileSpreadsheet
-            :size="16"
-            aria-hidden="true"
-          />
-          Export Excel
+          {{ item.label }}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenuPortal>
@@ -53,11 +45,24 @@
 </template>
 
 <script setup>
-import { ChevronDown, FileSpreadsheet, FileText, Printer } from '@lucide/vue'
+import { Download, FileArchive, FileSpreadsheet, FileStack, FileText, LoaderCircle, Printer } from '@lucide/vue'
 import {
   DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger,
 } from 'reka-ui'
+import { computed } from 'vue'
 
-defineProps({ busy: { type: Boolean, default: false } })
-defineEmits(['print', 'pdf', 'excel'])
+const props = defineProps({
+  busy: { type: Boolean, default: false },
+  hasDutySlips: { type: Boolean, default: false },
+})
+
+defineEmits(['zip', 'pdf', 'slips', 'excel', 'print'])
+
+const items = computed(() => [
+  { event: 'zip', label: 'Invoice + duty slips (ZIP)', icon: FileArchive, disabled: !props.hasDutySlips },
+  { event: 'pdf', label: 'Download invoice (PDF)', icon: FileText },
+  { event: 'slips', label: 'All duty slips (print or save)', icon: FileStack, disabled: !props.hasDutySlips },
+  { event: 'excel', label: 'Download as Excel', icon: FileSpreadsheet },
+  { event: 'print', label: 'Print invoice', icon: Printer },
+])
 </script>

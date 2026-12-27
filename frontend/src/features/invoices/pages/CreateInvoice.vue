@@ -90,10 +90,22 @@
         </div>
       </form>
     </div>
+
+    <ConfirmDialog
+      :visible="visible"
+      :title="title"
+      :message="message"
+      :confirm-label="confirmLabel"
+      :destructive="destructive"
+      @confirm="onConfirm"
+      @cancel="onCancel"
+    />
   </div>
 </template>
 
 <script setup>
+import ConfirmDialog from '../../../shared/components/ConfirmDialog.vue'
+import { useConfirm } from '../../../shared/composables/useConfirm'
 import SkeletonList from '../../../shared/components/SkeletonList.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
@@ -101,6 +113,8 @@ import { listCompanies, listInvoiceGuests, createInvoiceGuest } from '../../comp
 import { createInvoice } from '../api'
 import { notify } from '../../../shared/stores/notification'
 import AutocompleteInput from '../../../shared/components/AutoCompleteInput.vue'
+
+const { visible, title, message, confirmLabel, destructive, askToSave, onConfirm, onCancel } = useConfirm()
 
 const router = useRouter()
 
@@ -144,6 +158,7 @@ async function fetchGuests(companyId) {
 }
 
 async function addGuest(name) {
+  if (!await askToSave('Add guest', `Add ${name} as a guest of this company?`)) return
   try {
     const res = await createInvoiceGuest(form.value.company, { name })
     guestOptions.value = [...guestOptions.value, res.data].sort((a, b) => a.name.localeCompare(b.name))
@@ -155,6 +170,7 @@ async function addGuest(name) {
 }
 
 async function submit() {
+  if (!await askToSave('Create invoice', 'Create this invoice?')) return
   submitting.value = true
   error.value = ''
   try {

@@ -1,7 +1,8 @@
 from django.db import models
+from api.common.models import LIVE, SoftDeleteModel
 
 
-class CompanyRate(models.Model):
+class CompanyRate(SoftDeleteModel):
     company = models.ForeignKey(
         "api.Company", on_delete=models.CASCADE, related_name="company_rates"
     )
@@ -22,7 +23,13 @@ class CompanyRate(models.Model):
     )
 
     class Meta:
-        unique_together = ("company", "car")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["company", "car"],
+                condition=LIVE,
+                name="unique_live_company_rate",
+            )
+        ]
 
     def __str__(self):
         return f"{self.company.name} — {self.car.name}"

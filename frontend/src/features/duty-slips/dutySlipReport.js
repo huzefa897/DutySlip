@@ -1,4 +1,3 @@
-import { formatSlipId } from '../../shared/utils/formatId'
 
 export function formatDutyType(type) {
   return type === 'outstation' ? 'Outstation' : 'Regular'
@@ -25,7 +24,7 @@ export function buildDutySlipReport({ dutySlips, total, currency, title, date, f
       <td>${escapeHtml(dutySlip.extra_hrs)}</td>
       <td>${escapeHtml(`${currency}${dutySlip.driver_bhatta}`)}</td>
       <td>${escapeHtml(`${currency}${dutySlip.parking}`)}</td>
-      <td>${escapeHtml(dutySlip.invoice ? `INV-${formatSlipId(dutySlip.invoice, dutySlip.invoice_created_at)}` : 'Unassigned')}</td>
+      <td>${escapeHtml(dutySlip.invoice ? dutySlip.invoice_number : 'Unassigned')}</td>
       <td>${escapeHtml(`${currency}${dutySlip.amount}`)}</td>
     </tr>
   `).join('')

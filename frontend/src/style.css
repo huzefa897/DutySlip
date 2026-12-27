@@ -44,8 +44,8 @@
   --light-glass-edge: rgba(255, 255, 255, 0.9);
   --light-checkbox-border: #c6c4c0;
   --light-checkbox-bg: #eeedeb;
-  --light-badge-paid: #e2e9cf;
-  --light-badge-paid-text: #47591f;
+  --light-badge-paid: #d3f3dc;
+  --light-badge-paid-text: #0f7a35;
   --light-badge-unpaid: #f8d9c4;
   --light-badge-unpaid-text: #8c3f15;
   --light-badge-final: #ede7ff;
@@ -369,22 +369,12 @@
   }
 
   .nav-brand__logo {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 3.25rem;
-    height: 3.25rem;
-    flex: 0 0 auto;
-    border-radius: 999px;
-    background: var(--accent);
-    color: var(--on-accent);
-  }
-
-  .nav-brand__name {
-    flex: 1;
-    font-size: 1.15rem;
-    font-weight: 700;
-    white-space: nowrap;
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    width: 8.5rem;
+    margin-inline: auto;
   }
 
   /* Sits on the line between the sidebar and the page. Fixed, so the
@@ -685,7 +675,6 @@
     color: var(--text-secondary);
   }
 
-  .quick-actions-row,
   .actions,
   .card-actions {
     display: flex;
@@ -937,21 +926,6 @@
     overflow-x: auto;
   }
 
-  .filters-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.85rem;
-  }
-
-  .filter-summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-top: 1rem;
-    flex-wrap: wrap;
-  }
-
   .data-table {
     width: 100%;
     min-width: 720px;
@@ -1185,7 +1159,7 @@
     justify-content: center;
     gap: 0.75rem;
     flex-wrap: wrap;
-    padding-top: 0.5rem;
+    padding: 0.85rem 1rem 1rem;
   }
 
   .inline-icon {
@@ -1205,7 +1179,6 @@
   }
 
   .pagination-info,
-  .filter-count,
   .file-name,
   .section-desc,
   .card-desc,
@@ -1214,8 +1187,6 @@
   .backup-name,
   .logo-placeholder-text,
   .card-meta,
-  .slip-meta,
-  .slip-entries,
   .card-entries,
   .card-status {
     color: var(--text-muted);
@@ -1232,9 +1203,12 @@
     border: 1px solid var(--border-subtle);
     background: var(--surface-glass);
     color: var(--text-secondary);
-    padding: 0.55rem 0.8rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
     font-size: 0.75rem;
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 
   .btn-page-number--active {
@@ -1244,7 +1218,6 @@
   }
 
   .list-card,
-  .slip-card,
   .backup-card,
   .summary-card,
   .selection-card {
@@ -1263,8 +1236,7 @@
     gap: 0.75rem;
   }
 
-  .list-card,
-  .slip-card {
+  .list-card {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1272,8 +1244,7 @@
     padding: 1rem 1.1rem;
   }
 
-  .list-card:hover,
-  .slip-card:hover {
+  .list-card:hover {
     border-color: var(--accent-border);
     transform: translateY(-2px);
   }
@@ -1282,15 +1253,13 @@
     border-color: var(--border-subtle);
   }
 
-  .card-id,
-  .slip-id {
+  .card-id {
     color: var(--text-secondary);
     font-size: 0.75rem;
     font-weight: 600;
   }
 
   .card-name,
-  .slip-guest,
   .card-title {
     margin-top: 0.2rem;
     color: var(--text-primary);
@@ -1298,25 +1267,15 @@
     font-weight: 600;
   }
 
-  .card-right,
-  .slip-totals {
+  .card-right {
     text-align: right;
   }
 
-  .card-amount,
-  .slip-amount {
+  .card-amount {
     color: var(--text-primary);
     font-size: 1rem;
     font-weight: 700;
     letter-spacing: -0.02em;
-  }
-
-  .slip-meta-row {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-    margin-top: 0.35rem;
   }
 
   .slip-right {
@@ -1325,7 +1284,6 @@
     gap: 1rem;
   }
 
-  .outstation-badge,
   .status-badge {
     display: inline-flex;
     align-items: center;
@@ -1370,6 +1328,15 @@
     cursor: pointer;
   }
 
+  /* One width for every status, so the badges line up whatever the word */
+  .status-badge--draft,
+  .status-badge--finalised,
+  .status-badge--unpaid,
+  .status-badge--paid {
+    width: 5.5rem;
+    flex: none;
+  }
+
   .status-badge--step {
     background: var(--accent);
     color: var(--on-accent);
@@ -1401,11 +1368,6 @@
     color: var(--danger);
   }
 
-  .outstation-badge {
-    background: var(--badge-duty-slip);
-    color: var(--badge-duty-slip-text);
-  }
-
   .status--assigned {
     color: var(--success);
   }
@@ -1435,40 +1397,8 @@
     flex-wrap: wrap;
   }
 
-  .slip-card--selectable {
-    cursor: pointer;
-  }
-
-  .slip-card__body {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    cursor: pointer;
-    min-width: 0;
-  }
-
-  .slip-card--selected {
-    border-color: var(--accent-border) !important;
-    background: var(--accent-soft) !important;
-  }
-
   .entry-row--selected td {
     background: var(--accent-soft) !important;
-  }
-
-  .slip-left {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    min-width: 0;
-    flex: 1;
-  }
-
-  .slip-left__text {
-    min-width: 0;
-    flex: 1;
   }
 
   .slip-checkbox {
@@ -1792,6 +1722,372 @@
 }
 
 /* Collapsed sidebar: icons only (wide screens) */
+/* A panel holding the search bar, the Filter button and the badges that aim the search */
+.filter-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--surface-glass);
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(12px);
+}
+
+.filter-box__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.filter-box__under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+/* At the right end; the list folds away into the toggle */
+.filter-box__legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+.legend-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Closed it points left, where the list will open; open it points back */
+.legend-toggle[data-state="open"] svg {
+  transform: rotate(180deg);
+}
+
+.legend-panel {
+  overflow: hidden;
+}
+
+.legend-panel[data-state="open"] {
+  animation: legend-open 220ms ease;
+}
+
+.legend-panel[data-state="closed"] {
+  animation: legend-close 180ms ease;
+}
+
+@keyframes legend-open {
+  from { width: 0; }
+  to { width: var(--reka-collapsible-content-width); }
+}
+
+@keyframes legend-close {
+  from { width: var(--reka-collapsible-content-width); }
+  to { width: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .legend-panel {
+    animation: none !important;
+  }
+}
+
+.legend {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.legend .cell-icon--empty {
+  cursor: default;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.filter-box__search,
+.filter-box__button {
+  height: 2.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--surface-solid);
+  color: var(--text-secondary);
+}
+
+.filter-box__search {
+  display: flex;
+  flex: 1;
+  min-width: min(16rem, 100%);
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.9rem;
+}
+
+.filter-box__search:focus-within {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.filter-box__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.875rem;
+}
+
+.filter-box__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filter-box__button--active {
+  border-color: var(--ink);
+}
+
+.filter-box__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.filter-badge {
+  min-width: 4.5rem;
+  padding: 0.2rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--surface-solid);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filter-badge--active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.filter-popover {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 12rem;
+  padding: 0.75rem;
+}
+
+.filter-popover__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* A long name on top, the second detail small beneath it */
+.cell-title {
+  display: block;
+  font-weight: 500;
+}
+
+.cell-subtitle {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.cell-icon {
+  display: inline-flex;
+  color: var(--ink);
+}
+
+.cell-icon--empty {
+  color: var(--text-muted);
+  opacity: 0.6;
+  cursor: help;
+}
+
+.cell-icon:hover,
+.cell-icon:focus-visible {
+  opacity: 1;
+  color: var(--ink);
+}
+
+.hover-hint {
+  z-index: 60;
+  padding: 0.35rem 0.6rem;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.row-menu-trigger .icon-btn {
+  border-color: transparent;
+  background: transparent;
+}
+
+/* Status shows as icons; the badges are in the card that opens on hover */
+.status-icons {
+  display: inline-flex;
+  gap: 0.4rem;
+  cursor: help;
+  color: var(--text-muted);
+}
+
+.status-icons__item--paid {
+  color: var(--badge-paid-text);
+}
+
+.status-card {
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 16rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-field);
+  background: var(--surface-solid);
+  box-shadow: 0 12px 32px var(--shadow-color);
+  font-size: 0.75rem;
+}
+
+.status-card h4 {
+  font-weight: 700;
+}
+
+.status-card__row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.status-card__name {
+  flex: 1;
+}
+
+.status-card__date {
+  color: var(--text-muted);
+}
+
+/* In the card a badge is a rectangle no taller than its text */
+.status-card .status-badge {
+  padding: 0 0.35rem;
+  border-radius: 4px;
+  line-height: 1.25rem;
+}
+
+.btn-danger--filled,
+.btn-danger--filled:hover {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #fff;
+}
+
+.action-bar__divider {
+  align-self: stretch;
+  width: 1px;
+  background: var(--border-strong);
+}
+
+/* The question sits over the form that asked it */
+.modal-overlay--confirm {
+  z-index: 200;
+}
+
+/* Too narrow for columns: each row becomes a card, so nothing is cut off */
+.table-shell {
+  container-type: inline-size;
+}
+
+@container (max-width: 719px) {
+  .data-table--stacks {
+    min-width: 0;
+  }
+
+  .data-table--stacks,
+  .data-table--stacks tbody {
+    display: block;
+  }
+
+  .data-table--stacks thead {
+    display: none;
+  }
+
+  .data-table--stacks tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem 0.75rem;
+    position: relative;
+    padding: 0.85rem 3rem 0.85rem 1rem;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .data-table--stacks tbody tr:has(.data-table__select) {
+    padding-left: 3rem;
+  }
+
+  .data-table--stacks tbody td {
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .data-table--stacks td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  .data-table--stacks .data-table__select,
+  .data-table--stacks .data-table__actions {
+    position: absolute;
+    top: 0.85rem;
+  }
+
+  .data-table--stacks .data-table__select {
+    left: 1rem;
+  }
+
+  .data-table--stacks .data-table__actions {
+    right: 0.6rem;
+  }
+}
+
 @media (min-width: 768px) {
   :root.nav-collapsed {
     --nav-width: 4.5rem;
@@ -1802,8 +2098,11 @@
     padding-inline: 0;
   }
 
+  .nav-collapsed .nav-brand__logo {
+    width: 3.5rem;
+  }
+
   .nav-collapsed .nav-create__chevron,
-  .nav-collapsed .nav-brand__name,
   .nav-collapsed .floating-nav__label {
     display: none;
   }
@@ -1910,7 +2209,6 @@
     padding-inline: 1.25rem;
   }
 
-  .filters-grid,
   .stats-grid,
   .summary-grid,
   .two-col,
@@ -1924,7 +2222,6 @@
     padding: 1.25rem 1rem;
   }
 
-  .filters-grid,
   .stats-grid,
   .summary-grid,
   .two-col,
@@ -1941,14 +2238,12 @@
   }
 
   .list-card,
-  .slip-card,
   .selection-item {
     align-items: flex-start;
     flex-direction: column;
   }
 
-  .card-right,
-  .slip-totals {
+  .card-right {
     text-align: left;
   }
 
@@ -2002,6 +2297,32 @@
 
   .floating-nav__label {
     font-size: 0.68rem;
+  }
+
+  /* The bar's buttons wrap onto more rows: centre them and keep clear of it */
+  .action-bar.action-bar--docked {
+    justify-content: center;
+  }
+
+  .action-bar__divider {
+    display: none;
+  }
+
+  .action-bar--docked .mr-auto {
+    margin-right: 0;
+  }
+
+  body:has(.action-bar) .app-main:not(:has(.dashboard)) {
+    padding-bottom: 9rem;
+  }
+
+  .page-numbers,
+  .legend {
+    flex-wrap: wrap;
+  }
+
+  .legend {
+    white-space: normal;
   }
 
   .modal-form-grid {

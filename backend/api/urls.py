@@ -52,6 +52,7 @@ urlpatterns = [
     ),
     path("invoices/<int:pk>/pdf/", invoice_views.download_invoice_pdf),
     path("invoices/<int:pk>/excel/", invoice_views.download_invoice_excel),
+    path("invoices/<int:pk>/zip/", invoice_views.download_invoice_zip),
     # Business Settings
     path("settings/", business_views.business_settings),
     # Backup and Restore Settings

@@ -216,7 +216,7 @@ import ConfirmDialog from '../../../shared/components/ConfirmDialog.vue'
 import { useConfirm } from '../../../shared/composables/useConfirm'
 
 const { visible: confirmVisible, title: confirmTitle, message: confirmMessage,
-        confirmLabel, destructive, ask, onConfirm, onCancel } = useConfirm()
+        confirmLabel, destructive, ask, askToSave, onConfirm, onCancel } = useConfirm()
 
 const pushing         = ref(false)
 const loadingBackups  = ref(false)
@@ -250,6 +250,7 @@ async function saveGithubSettings() {
     notify('Please enter GitHub username and repo name.', 'error')
     return
   }
+  if (!await askToSave('Save GitHub settings', 'Save these backup settings?')) return
   savingGithub.value = true
   try {
     const payload = new FormData()

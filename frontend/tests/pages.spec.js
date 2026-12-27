@@ -33,19 +33,19 @@ async function deleteFirst(wrapper) {
 }
 
 describe('Duty Slips page', () => {
-  it('lists every slip with its invoice and all filters', async () => {
+  it('lists every slip with its invoice and every badge', async () => {
     const { wrapper } = await mountAt(DutySlipList, '/duty-slips')
 
     expect(rows(wrapper)).toHaveLength(2)
     expect(wrapper.find('thead').text()).toContain('Invoice')
-    expect(wrapper.text()).toContain('All Companies')
-    expect(wrapper.text()).toContain('All Duty Types')
+    expect(wrapper.findAll('.filter-badge')).toHaveLength(3)
+    expect(wrapper.find('button[aria-label="Filter"]').exists()).toBe(true)
   })
 
   it('filters by guest name', async () => {
     const { wrapper } = await mountAt(DutySlipList, '/duty-slips')
 
-    await wrapper.find('input[placeholder="Search guest name..."]').setValue('guest 2')
+    await wrapper.find('input[type="search"]').setValue('guest 2')
 
     expect(rows(wrapper)).toHaveLength(1)
   })
@@ -91,8 +91,10 @@ describe('Invoice edit page', () => {
     const { wrapper } = await open()
 
     expect(wrapper.find('thead').text()).not.toContain('Invoice')
-    expect(wrapper.text()).not.toContain('All Companies')
-    expect(wrapper.text()).not.toContain('All Duty Types')
+    expect(wrapper.findAll('.filter-badge').map(b => b.text())).toEqual(['Cars', 'Guest'])
+    await wrapper.find('button[aria-label="Filter"]').trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('input[type="date"]').exists()).toBe(true))
+    expect(wrapper.find('select[aria-label="Invoice"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('200.00')
   })
 

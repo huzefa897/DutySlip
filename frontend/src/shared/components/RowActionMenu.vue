@@ -28,19 +28,19 @@
           :style="menuStyle"
         >
           <button
-            v-if="showView"
-            type="button"
-            class="row-menu__item"
-            @click="emitAction('view')"
-          >
-            View
-          </button>
-          <button
             type="button"
             class="row-menu__item"
             @click="emitAction('edit')"
           >
             Edit
+          </button>
+          <button
+            v-if="showAssign"
+            type="button"
+            class="row-menu__item"
+            @click="emitAction('assign')"
+          >
+            Assign to invoice
           </button>
           <button
             v-if="showPrint"
@@ -69,9 +69,9 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
 defineProps({
   showPrint: { type: Boolean, default: false },
-  showView: { type: Boolean, default: false },
+  showAssign: { type: Boolean, default: false },
 })
-const emit = defineEmits(['edit', 'delete', 'print', 'view'])
+const emit = defineEmits(['edit', 'delete', 'print', 'assign'])
 
 const open = ref(false)
 const triggerRef = ref(null)

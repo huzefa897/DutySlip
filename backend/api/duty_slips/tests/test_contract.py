@@ -6,6 +6,7 @@ FIELDS = {
     "id",
     "invoice",
     "invoice_created_at",
+    "invoice_number",
     "company",
     "company_name",
     "guest",
@@ -40,7 +41,8 @@ class DutySlipContractTests(Base):
         (listed,) = self.client.get("/api/duty-slips/").data
         self.assertEqual(set(listed), FIELDS)
         self.assertEqual(
-            set(self.client.get(f"/api/duty-slips/{duty_slip.id}/").data), FIELDS
+            set(self.client.get(f"/api/duty-slips/{duty_slip.id}/").data),
+            FIELDS | {"business_details"},
         )
         self.assertEqual(listed["amount"], "140.00")
 

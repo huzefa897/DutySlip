@@ -1,7 +1,10 @@
 from django.db import models
 
+from api.business_settings.models import BusinessSnapshot
+from api.common.models import SoftDeleteModel
 
-class DutySlip(models.Model):
+
+class DutySlip(SoftDeleteModel):
     DUTY_TYPE_CHOICES = [
         ("regular", "Regular"),
         ("outstation", "Outstation"),
@@ -67,5 +70,23 @@ class DutySlip(models.Model):
 
     notes = models.TextField(blank=True, null=True)
 
+    # As they were when the slip was created
+    business = models.ForeignKey(
+        "api.BusinessSnapshot",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    company_name = models.CharField(max_length=255, blank=True)
+    car_name = models.CharField(max_length=100, blank=True)
+
+    def save(self, *args, **kwargs):
+        if self._state.adding:
+            self.business = self.business or BusinessSnapshot.current()
+        self.company_name = self.company_name or self.company.name
+        self.car_name = self.car_name or self.car.name
+        super().save(*args, **kwargs)
+
     def __str__(self):
-        return f"{self.date} - {self.car.name} - {self.guest_name} ({self.duty_type})"
+        return f"{self.date} - {self.car_name} - {self.guest_name} ({self.duty_type})"

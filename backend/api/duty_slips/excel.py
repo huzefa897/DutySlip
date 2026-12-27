@@ -151,8 +151,8 @@ def build_duty_slips_sheet(ws, duty_slips, biz, currency, report_title, report_d
             row_fill,
         )
         write_data_cell(data_row, 3, duty_slip.guest_name, None, row_fill)
-        write_data_cell(data_row, 4, duty_slip.company.name, None, row_fill)
-        write_data_cell(data_row, 5, duty_slip.car.name, None, row_fill)
+        write_data_cell(data_row, 4, duty_slip.company_name, None, row_fill)
+        write_data_cell(data_row, 5, duty_slip.car_name, None, row_fill)
         write_data_cell(data_row, 6, float(duty_slip.total_kms), NUM_FMT, row_fill)
         write_data_cell(data_row, 7, float(duty_slip.extra_hrs), NUM_FMT, row_fill)
         write_data_cell(
@@ -162,9 +162,7 @@ def build_duty_slips_sheet(ws, duty_slips, biz, currency, report_title, report_d
         write_data_cell(
             data_row,
             10,
-            f"INV-{str(duty_slip.invoice_id).zfill(3)}"
-            if duty_slip.invoice_id
-            else "Unassigned",
+            duty_slip.invoice.number if duty_slip.invoice_id else "Unassigned",
             None,
             row_fill,
         )

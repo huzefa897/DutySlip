@@ -20,6 +20,10 @@ export function useConfirm() {
     })
   }
 
+  // Every create and edit is confirmed before it is saved
+  const askToSave = (heading, question) =>
+    ask({ title: heading, message: question, confirmLabel: 'Save', destructive: false })
+
   function onConfirm() {
     visible.value = false
     resolveFn?.(true)
@@ -30,5 +34,5 @@ export function useConfirm() {
     resolveFn?.(false)
   }
 
-  return { visible, title, message, confirmLabel, destructive, ask, onConfirm, onCancel }
+  return { visible, title, message, confirmLabel, destructive, ask, askToSave, onConfirm, onCancel }
 }

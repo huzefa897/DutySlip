@@ -23,6 +23,9 @@ API and in the database. Terms are final and the code follows them.
 | Parking | Parking charge on a duty slip | Parking Fee |
 | Amount | The charge for one duty slip | Row Total, Trip Total |
 | Total | The sum of an invoice's amounts | Grand Total, Invoice Total |
+| Invoice Number | Prefix from Settings plus a running serial, stored on the invoice (`number`) | Reference, Ref |
+| Snapshot | Details a duty slip or invoice keeps from when it was created | |
+| Audit Entry | One recorded action on one record | History, Event |
 | Draft / Finalised | Invoice workflow status | |
 | Unpaid / Paid | Invoice payment status, independent of workflow status | |
 | Unassigned | A duty slip on no invoice; not a status of the invoice | Unallocated |

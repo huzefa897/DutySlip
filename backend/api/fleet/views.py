@@ -1,8 +1,10 @@
+from django.db import transaction
 from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from api.models import Car
+from api.audit.log import record
+from api.models import Car, CompanyRate, DutySlip
 
 from .serializers import CarSerializer
 
@@ -15,7 +17,8 @@ def car_list(request):
 
     serializer = CarSerializer(data=request.data)
     if serializer.is_valid():
-        serializer.save()
+        with transaction.atomic():
+            record("created", serializer.save())
         return Response(serializer.data, status=status.HTTP_201_CREATED)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -33,16 +36,20 @@ def car_detail(request, pk):
     if request.method == "PUT":
         serializer = CarSerializer(car, data=request.data)
         if serializer.is_valid():
-            serializer.save()
+            with transaction.atomic():
+                record("updated", serializer.save())
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     if request.method == "DELETE":
-        try:
-            car.delete()
-            return Response(status=status.HTTP_204_NO_CONTENT)
-        except Exception:
+        if DutySlip.objects.filter(car=car).exists():
             return Response(
-                {"error": "Cannot delete — car is used on duty slips."},
+                {"error": "Cannot delete - car is used on duty slips."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        with transaction.atomic():
+            for rate in CompanyRate.objects.filter(car=car):
+                rate.soft_delete()
+            car.soft_delete()
+            record("deleted", car)
+        return Response(status=status.HTTP_204_NO_CONTENT)

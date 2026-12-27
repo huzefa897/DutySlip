@@ -5,8 +5,10 @@ from api.models import Invoice
 
 FIELDS = {
     "id",
+    "number",
     "company",
     "company_name",
+    "company_abn",
     "guest",
     "guest_name",
     "duty_type",
@@ -15,6 +17,7 @@ FIELDS = {
     "total",
     "created_at",
     "duty_slips",
+    "status_log",
 }
 
 
@@ -30,9 +33,11 @@ class InvoiceContractTests(Base):
         self.assertEqual(created.data["guest_name"], "Guest")
         url = f"/api/invoices/{created.data['id']}/"
         self.assertEqual(set(self.client.get("/api/invoices/").data[0]), FIELDS)
-        self.assertEqual(set(self.client.get(url).data), FIELDS)
+        # One record also says which business details it carries
+        one = FIELDS | {"business_details"}
+        self.assertEqual(set(self.client.get(url).data), one)
         self.assertEqual(
-            set(self.client.get(url + "edit/").data["invoice"]), FIELDS - {"duty_slips"}
+            set(self.client.get(url + "edit/").data["invoice"]), one - {"duty_slips"}
         )
 
         paid = self.client.patch(
@@ -46,5 +51,7 @@ class InvoiceContractTests(Base):
             (done["status"], done["payment_status"]), ("finalised", "paid")
         )
 
+        # A finalised invoice is locked until it is reopened
+        self.client.patch(url + "status/", {"status": "draft"}, format="json")
         self.assertEqual(self.client.delete(url).status_code, 204)
         self.assertFalse(Invoice.objects.exists())

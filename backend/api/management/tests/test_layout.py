@@ -4,6 +4,7 @@ from django.apps import apps
 from django.test import SimpleTestCase
 
 OWNERS = {
+    "AuditEntry": ("audit", "api_auditentry"),
     "Company": ("companies", "api_company"),
     "Guest": ("companies", "api_guest"),
     "Car": ("fleet", "api_car"),
@@ -11,6 +12,7 @@ OWNERS = {
     "DutySlip": ("duty_slips", "api_dutyslip"),
     "Invoice": ("invoices", "api_invoice"),
     "BusinessSettings": ("business_settings", "api_businesssettings"),
+    "BusinessSnapshot": ("business_settings", "api_businesssnapshot"),
 }
 
 
