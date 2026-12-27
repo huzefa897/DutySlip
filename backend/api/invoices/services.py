@@ -4,6 +4,7 @@ from django.db import transaction
 from rest_framework.exceptions import NotFound, ValidationError
 
 from api.audit.log import record
+from api.duty_slips import rules
 from api.duty_slips.services import (
     check_unlocked,
     compute_invoice_total,
@@ -58,19 +59,19 @@ def assign_duty_slips(invoice, duty_slip_ids):
         raise ValidationError(
             {"error": "A selected duty slip was just changed. Try again."}
         )
-    if any(slip.company_id != invoice.company_id for slip in held):
+    if not all(rules.same_company(invoice, slip.company_id) for slip in held):
         raise ValidationError(
             {"error": "Selected duty slips must belong to the invoice's company."}
         )
     if any(
-        locked[slip.invoice_id].status == "finalised"
+        rules.is_finalised(locked[slip.invoice_id])
         for slip in held
         if slip.invoice_id and slip.invoice_id != invoice.pk
     ):
         raise ValidationError(
             {"error": "A selected duty slip is already on a finalised invoice."}
         )
-    if any(slip.duty_type != invoice.duty_type for slip in held):
+    if not all(rules.same_duty_type(invoice, slip.duty_type) for slip in held):
         raise ValidationError(
             {"error": "Selected duty slips must match the invoice duty type."}
         )

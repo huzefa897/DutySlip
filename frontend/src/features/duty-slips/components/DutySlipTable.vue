@@ -336,6 +336,7 @@ import { notify } from '../../../shared/stores/notification'
 import { buildDutySlipReport, formatDutyType } from '../dutySlipReport'
 import { useConfirm } from '../../../shared/composables/useConfirm'
 import { usePagination } from '../../../shared/composables/usePagination'
+import { useSelection } from '../../../shared/composables/useSelection'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog.vue'
 import HoverHint from '../../../shared/components/HoverHint.vue'
 import PaginationBar from '../../../shared/components/PaginationBar.vue'
@@ -411,11 +412,6 @@ const dutySlipsToPrintTotal = computed(() =>
     .toFixed(2)
 )
 
-const allVisibleSelected = computed(() =>
-  paginatedDutySlips.value.length > 0 &&
-  paginatedDutySlips.value.every(t => selectedDutySlipIds.value.includes(t.id))
-)
-
 const printDate = computed(() => formatDate(new Date()))
 
 const printFilterSummary = computed(() => {
@@ -480,29 +476,6 @@ async function downloadDutySlipsExcel() {
   }
 }
 
-function selectAll() {
-  selectedDutySlipIds.value = filteredDutySlips.value.map(t => t.id)
-}
-
-function clearSelection() {
-  selectedDutySlipIds.value = []
-}
-
-function toggleDutySlip(id, checked) {
-  selectedDutySlipIds.value = checked
-    ? [...selectedDutySlipIds.value, id]
-    : selectedDutySlipIds.value.filter(selected => selected !== id)
-}
-
-function toggleVisibleDutySlips(checked) {
-  const visibleIds = paginatedDutySlips.value.map(t => t.id)
-  if (checked) {
-    selectedDutySlipIds.value = Array.from(new Set([...selectedDutySlipIds.value, ...visibleIds]))
-  } else {
-    selectedDutySlipIds.value = selectedDutySlipIds.value.filter(id => !visibleIds.includes(id))
-  }
-}
-
 const {
   paginated: paginatedDutySlips,
   currentPage,
@@ -510,6 +483,14 @@ const {
   pageEnd,
   goToPage,
 } = usePagination(filteredDutySlips)
+
+const {
+  selectAll,
+  clear: clearSelection,
+  toggle: toggleDutySlip,
+  toggleVisible: toggleVisibleDutySlips,
+  allVisibleSelected,
+} = useSelection(selectedDutySlipIds, filteredDutySlips, paginatedDutySlips)
 
 // Slips that are gone cannot stay ticked
 watch(dutySlips, (list) => {

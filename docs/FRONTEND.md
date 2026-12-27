@@ -27,6 +27,7 @@ than copying it. A component lives with the feature that owns it and moves to
 | Loading placeholder | `shared/components/SkeletonList.vue` |
 | Confirm before destroying | `ConfirmDialog.vue` with `useConfirm` |
 | Pages of a list | `PaginationBar.vue` with `usePagination` |
+| Ticking rows of a list | `useSelection` |
 | Row menu | `RowActionMenu.vue` |
 | Label on hover | `HoverHint.vue` |
 | Search, badges, sort and filter | `FilterBar.vue` with `utils/listFilters.js` |

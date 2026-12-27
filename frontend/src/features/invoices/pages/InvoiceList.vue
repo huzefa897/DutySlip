@@ -193,6 +193,7 @@ import InvoiceStatusIcons from '../components/InvoiceStatusIcons.vue'
 import SelectBox from '../../../shared/components/SelectBox.vue'
 import { emptyInvoiceFilters, filterInvoices, invoiceNumber, sortInvoices } from '../invoiceFilters'
 import { usePagination } from '../../../shared/composables/usePagination'
+import { useSelection } from '../../../shared/composables/useSelection'
 import { useConfirm } from '../../../shared/composables/useConfirm'
 import { notify } from '../../../shared/stores/notification'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog.vue'
@@ -247,31 +248,6 @@ const printingBulk   = ref(false)
 
 // The bulk action bar shows only while something is ticked
 const selectionMode = computed(() => selectedIds.value.length > 0)
-
-function isSelected(id) { return selectedIds.value.includes(id) }
-
-function selectAll() {
-  selectedIds.value = filteredInvoices.value.map(s => s.id)
-}
-
-function clearSelection() { selectedIds.value = [] }
-
-function toggle(id, checked) {
-  selectedIds.value = checked
-    ? [...selectedIds.value, id]
-    : selectedIds.value.filter(selected => selected !== id)
-}
-
-function toggleVisible(checked) {
-  const visible = paginatedInvoices.value.map(invoice => invoice.id)
-  selectedIds.value = checked
-    ? [...new Set([...selectedIds.value, ...visible])]
-    : selectedIds.value.filter(id => !visible.includes(id))
-}
-
-const allVisibleSelected = computed(() =>
-  paginatedInvoices.value.length > 0 &&
-  paginatedInvoices.value.every(invoice => isSelected(invoice.id)))
 
 // A click anywhere on the row opens the invoice, except on its own controls
 function openInvoice(event, invoice) {
@@ -336,6 +312,9 @@ const {
   pageEnd,
   goToPage,
 } = usePagination(filteredInvoices)
+
+const { isSelected, selectAll, clear: clearSelection, toggle, toggleVisible, allVisibleSelected } =
+  useSelection(selectedIds, filteredInvoices, paginatedInvoices)
 
 async function fetchData() {
   try {

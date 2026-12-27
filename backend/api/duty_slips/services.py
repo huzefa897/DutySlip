@@ -9,6 +9,8 @@ from api.audit.log import record
 from api.billing.calculators import compute_duty_slip
 from api.models import DutySlip, Invoice
 
+from .rules import is_finalised
+
 LOCKED = "This invoice is finalised. Set it to draft first."
 DELETED = "This invoice has been deleted."
 
@@ -31,7 +33,7 @@ def check_unlocked(*invoices):
     for invoice in lock_invoices(*invoices).values():
         if invoice.deleted_at:
             raise ValidationError({"error": DELETED})
-        if invoice.status == "finalised":
+        if is_finalised(invoice):
             raise ValidationError({"error": LOCKED})
 
 

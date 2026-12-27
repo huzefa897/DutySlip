@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from api.audit.log import latest_status_changes
+from api.duty_slips.rules import guest_belongs
 from api.duty_slips.serializers import DutySlipSerializer
 from api.models import Invoice
 
@@ -39,7 +40,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         guest, company = attrs.get("guest"), attrs.get("company")
-        if guest and company and guest.company_id != company.id:
+        if company and not guest_belongs(guest, company):
             raise serializers.ValidationError(
                 {"guest": "This guest belongs to a different company."}
             )

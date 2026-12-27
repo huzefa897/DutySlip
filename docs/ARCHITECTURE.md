@@ -10,7 +10,7 @@ One Django app, `api`, split into packages.
 
 | Package | Owns | Endpoints under `/api/` |
 |---|---|---|
-| `companies` | Company, Guest | `companies/`, `guests/`, `invoice-guests/` |
+| `companies` | Company, Guest | `companies/`, `guests/` |
 | `fleet` | Car | `cars/` |
 | `billing` | CompanyRate, rates, charges | `companies/<id>/rates/`, `cars/<id>/rates/`, `cars/<id>/price-history/` |
 | `duty_slips` | DutySlip, its changes, invoice totals, report, slip PDF, unfinished drafts | `duty-slips/`, `duty-slip-drafts/` |
@@ -18,7 +18,7 @@ One Django app, `api`, split into packages.
 | `backups` | export, restore, GitHub | `backup/`, `restore/` |
 | `business_settings` | BusinessSettings, BusinessSnapshot | `settings/` |
 | `audit` | AuditEntry, writing and reading the log | none |
-| `common` | soft delete, PDF rendering, money in words and symbols, test fixtures | none |
+| `common` | soft delete, PDF rendering, spreadsheet styling, money in words and symbols, test fixtures | none |
 
 `api/models.py` only imports every model; `api/urls.py` is the one URL list;
 migrations and management commands stay in `api/`.
@@ -37,6 +37,9 @@ every package ──> common, audit, business_settings
 - `common` imports no package.
 - A model refers to another package's model by name (`"api.Invoice"`).
 - Code may import models from `api.models`.
+
+Which guest, duty slip and invoice may go together is written once, in
+`duty_slips/rules.py`; serializers and services call it.
 
 ### Changes that arrive together
 
@@ -135,8 +138,6 @@ Found during the restructure and deliberately left unchanged.
   secret key have unsafe defaults.
 - `.env.example` holds a fixed secret key that installs may copy unchanged.
 - GitHub list and restore requests have no timeout.
-- Outstation slips store no `base_rate`, so the invoice Excel "Basic Rate"
-  column shows today's rate. A test records this.
 
 ## Integrating `feat/auth-users`
 

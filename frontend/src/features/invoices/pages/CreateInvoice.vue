@@ -109,7 +109,7 @@ import { useConfirm } from '../../../shared/composables/useConfirm'
 import SkeletonList from '../../../shared/components/SkeletonList.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { listCompanies, listInvoiceGuests, createInvoiceGuest } from '../../companies/api'
+import { listCompanies, listGuests, createGuest } from '../../companies/api'
 import { createInvoice } from '../api'
 import { notify } from '../../../shared/stores/notification'
 import AutocompleteInput from '../../../shared/components/AutoCompleteInput.vue'
@@ -150,7 +150,7 @@ watch(selectedGuestName, (name) => {
 
 async function fetchGuests(companyId) {
   try {
-    const res = await listInvoiceGuests(companyId)
+    const res = await listGuests(companyId)
     guestOptions.value = res.data
   } catch {
     guestOptions.value = []
@@ -160,7 +160,7 @@ async function fetchGuests(companyId) {
 async function addGuest(name) {
   if (!await askToSave('Add guest', `Add ${name} as a guest of this company?`)) return
   try {
-    const res = await createInvoiceGuest(form.value.company, { name })
+    const res = await createGuest(form.value.company, { name })
     guestOptions.value = [...guestOptions.value, res.data].sort((a, b) => a.name.localeCompare(b.name))
     selectedGuestName.value = res.data.name
     form.value.guest = res.data.id
