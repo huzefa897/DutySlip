@@ -38,6 +38,14 @@ every package ──> common, audit, business_settings
 - A model refers to another package's model by name (`"api.Invoice"`).
 - Code may import models from `api.models`.
 
+### Changes that arrive together
+
+- Invoice changes live in `invoices/services.py`, duty slip changes in
+  `duty_slips/services.py`. Views don't write invoices.
+- Both lock the invoice (`lock_invoices`) before checking it, so a change and a
+  finalise take turns. Lock invoices first, in id order, then duty slips.
+- Save only the fields you changed on an invoice (`update_fields`).
+
 ### Billing and stored rates
 
 | Term | Where |
@@ -123,11 +131,9 @@ Found during the restructure and deliberately left unchanged.
 - Audit entries name nobody until there is a login.
 - Lists show amounts in today's currency symbol; only documents keep their own.
 - Records older than snapshots hold the details as they were when migrated.
-- The company rates view saves input without serializer validation.
 - There is no authentication, CORS allows every origin, and `DEBUG` and the
   secret key have unsafe defaults.
 - `.env.example` holds a fixed secret key that installs may copy unchanged.
-- Re-totalling locks no rows, so two changes at once can overwrite a total.
 - GitHub list and restore requests have no timeout.
 - Outstation slips store no `base_rate`, so the invoice Excel "Basic Rate"
   column shows today's rate. A test records this.

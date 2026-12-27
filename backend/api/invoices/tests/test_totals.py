@@ -1,9 +1,6 @@
-import threading
-
-from django.db import connection, transaction
 from django.test import TransactionTestCase
 
-from api.common.testing import Base
+from api.common.testing import Base, overlap
 from api.duty_slips.services import compute_invoice_total
 from api.models import Car, Company, DutySlip, Invoice
 
@@ -51,28 +48,12 @@ class ConcurrentTotalTests(TransactionTestCase):
             )
             for _ in range(2)
         )
-        totalled, finish = threading.Event(), threading.Event()
 
-        def change(slip, amount, wait):
-            try:
-                with transaction.atomic():
-                    DutySlip.objects.filter(pk=slip.pk).update(amount=amount)
-                    compute_invoice_total(Invoice.objects.get(pk=invoice.pk))
-                    if wait:
-                        totalled.set()
-                        finish.wait(5)
-            finally:
-                connection.close()
+        def change(slip, amount):
+            DutySlip.objects.filter(pk=slip.pk).update(amount=amount)
+            compute_invoice_total(Invoice.objects.get(pk=invoice.pk))
 
-        one = threading.Thread(target=change, args=(first, 110, True))
-        two = threading.Thread(target=change, args=(second, 120, False))
-        one.start()
-        self.assertTrue(totalled.wait(5))
-        two.start()
-        two.join(1)  # it can't finish until the first one has
-        finish.set()
-        one.join(5)
-        two.join(5)
+        overlap(lambda: change(first, 110), lambda: change(second, 120))
 
         invoice.refresh_from_db()
         self.assertEqual(invoice.total, 230)
