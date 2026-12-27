@@ -26,7 +26,7 @@ def id_list(ids):
 @api_view(["GET", "POST"])
 def duty_slip_list(request):
     if request.method == "GET":
-        duty_slips = DutySlip.objects.all().order_by("-date")
+        duty_slips = DutySlip.objects.select_related("invoice").order_by("-date")
         ids = request.query_params.get("ids", "")
         if not ids:
             return Response(DutySlipSerializer(duty_slips, many=True).data)

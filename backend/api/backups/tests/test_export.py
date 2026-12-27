@@ -1,5 +1,6 @@
 from unittest import mock
 
+from api.backups.github import download
 from api.common.testing import Base
 from api.models import BusinessSettings
 
@@ -63,6 +64,13 @@ class GitHubTests(Base):
             ["2025-02-01.json", "2025-01-01.json"],
         )
         self.assertNotIn("sha", response.data[0])
+
+    def test_download_never_sends_the_token_elsewhere(self):
+        biz = BusinessSettings.objects.first()
+        with mock.patch("api.backups.github.http_requests.get") as get:
+            with self.assertRaises(ValueError):
+                download(biz, "http://169.254.169.254/latest/meta-data/")
+        get.assert_not_called()
 
     def test_restore_from_github_downloads_and_restores(self):
         data = self.client.get("/api/backup/").json()
