@@ -2342,6 +2342,7 @@
 
 @media print {
   .floating-nav,
+  .app-banner,
   .no-print {
     display: none !important;
   }
