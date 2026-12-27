@@ -83,6 +83,8 @@ Existing code that breaks a rule is listed under
 - Treat all input as untrusted and check it in the backend.
 - Never commit credentials, tokens, secrets or production data, and never return
   them in responses, logs or backups.
+- Treat an Aikido finding as real, even one that looks like a false positive:
+  add a guard and fix it.
 - There is no authentication yet. Don't expose this app to an untrusted network.
 
 ## Migrations
