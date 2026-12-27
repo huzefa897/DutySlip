@@ -1,8 +1,22 @@
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+
 from api.common.testing import Base
-from api.models import Car, DutySlip
+from api.models import Car, DutySlip, Invoice
 
 
 class DutySlipValidationTests(Base):
+    def test_listing_does_not_look_up_each_slips_invoice(self):
+        invoice = Invoice.objects.create(company=self.company, party=self.party)
+        for _ in range(3):
+            self.make_trip(invoice=invoice.id)
+
+        with CaptureQueriesContext(connection) as queries:
+            self.client.get("/api/trips/")
+
+        lookups = [q for q in queries if 'FROM "api_invoice"' in q["sql"]]
+        self.assertEqual(lookups, [])
+
     def test_regular_trip_needs_times(self):
         res = self.client.post(
             "/api/trips/",
