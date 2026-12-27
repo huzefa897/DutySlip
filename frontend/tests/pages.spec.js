@@ -1,0 +1,159 @@
+import { readFileSync } from 'node:fs'
+import { flushPromises } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import api from '../src/api'
+import InvoiceEdit from '../src/pages/InvoiceEdit.vue'
+import InvoiceList from '../src/pages/InvoiceList.vue'
+import TripList from '../src/pages/TripList.vue'
+import { invoice, mountAt, slip } from './helpers'
+
+vi.mock('../src/api', () => ({ default: { get: vi.fn(), delete: vi.fn() } }))
+
+const slips = [slip(1), slip(2)]
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  api.delete.mockResolvedValue({})
+  api.get.mockImplementation(async (url) => ({
+    data: {
+      '/trips/': slips,
+      '/cars/': [{ id: 3, name: 'Camry' }],
+      '/companies/': [{ id: 2, name: 'Acme' }],
+      '/invoices/4/edit/': { invoice, duty_slips: slips },
+    }[url],
+  }))
+})
+
+const rows = wrapper => wrapper.findAll('tbody tr.entry-row')
+
+async function deleteFirst(wrapper) {
+  await wrapper.find('.row-delete').trigger('click')
+  await wrapper.find('.confirm').trigger('click')
+  await flushPromises()
+}
+
+describe('Duty Slips page', () => {
+  it('lists every slip with its invoice and all filters', async () => {
+    const { wrapper } = await mountAt(TripList, '/duty-slips')
+
+    expect(rows(wrapper)).toHaveLength(2)
+    expect(wrapper.find('thead').text()).toContain('Invoice')
+    expect(wrapper.text()).toContain('All Companies')
+    expect(wrapper.text()).toContain('All Trip Types')
+  })
+
+  it('filters by party name', async () => {
+    const { wrapper } = await mountAt(TripList, '/duty-slips')
+
+    await wrapper.find('input[placeholder="Search party name..."]').setValue('guest 2')
+
+    expect(rows(wrapper)).toHaveLength(1)
+  })
+
+  it('offers bulk actions once a slip is ticked', async () => {
+    const { wrapper } = await mountAt(TripList, '/duty-slips')
+    expect(wrapper.find('.selection-bar').exists()).toBe(false)
+
+    await rows(wrapper)[0].find('input[type="checkbox"]').setValue(true)
+
+    expect(wrapper.find('.selection-bar').text()).toContain('Print Slips')
+  })
+
+  it('opens the slip when its row is clicked', async () => {
+    const { wrapper, router } = await mountAt(TripList, '/duty-slips')
+
+    await rows(wrapper)[0].findAll('td')[1].trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/duty-slips/1')
+  })
+
+  it('deletes through the trips endpoint', async () => {
+    const { wrapper } = await mountAt(TripList, '/duty-slips')
+
+    await deleteFirst(wrapper)
+
+    expect(api.delete).toHaveBeenCalledWith('/trips/1/')
+  })
+})
+
+describe('Invoice edit page', () => {
+  const open = () => mountAt(InvoiceEdit, '/invoices/4/edit')
+
+  it('loads only from the invoice edit endpoint', async () => {
+    const { wrapper } = await open()
+
+    expect(api.get.mock.calls.map(call => call[0])).toEqual(['/invoices/4/edit/'])
+    expect(rows(wrapper)).toHaveLength(2)
+  })
+
+  it('leaves out what is the same for the whole invoice', async () => {
+    const { wrapper } = await open()
+
+    expect(wrapper.find('thead').text()).not.toContain('Invoice')
+    expect(wrapper.text()).not.toContain('All Companies')
+    expect(wrapper.text()).not.toContain('All Trip Types')
+    expect(wrapper.text()).toContain('200.00')
+  })
+
+  it('swaps Done for the bulk actions while slips are ticked', async () => {
+    const { wrapper } = await open()
+    expect(wrapper.text()).toContain('Done')
+
+    await rows(wrapper)[0].find('input[type="checkbox"]').setValue(true)
+
+    expect(wrapper.text()).not.toContain('Done')
+    expect(wrapper.find('.selection-bar').exists()).toBe(true)
+  })
+
+  it('edits a clicked row through the invoice endpoint', async () => {
+    const { wrapper } = await open()
+
+    await rows(wrapper)[0].findAll('td')[1].trigger('click')
+
+    const form = wrapper.findComponent({ name: 'TripFormModal' })
+    expect(form.props()).toMatchObject({
+      saveUrl: '/invoices/4/edit/1/', invoiceId: 4, companyId: 2, lockedTripType: 'regular',
+    })
+  })
+
+  it('deletes through the invoice endpoint', async () => {
+    const { wrapper } = await open()
+
+    await deleteFirst(wrapper)
+
+    expect(api.delete).toHaveBeenCalledWith('/invoices/4/edit/1/')
+  })
+
+  it('says so when the slips cannot be loaded', async () => {
+    api.get.mockRejectedValue(new Error('offline'))
+
+    const { wrapper } = await open()
+
+    expect(wrapper.text()).toContain('could not be loaded')
+  })
+})
+
+describe('Invoices page', () => {
+  it('drops a deleted invoice from the bulk selection', async () => {
+    api.get.mockResolvedValue({ data: [invoice] })
+    const { wrapper } = await mountAt(InvoiceList, '/invoices/4')
+
+    await wrapper.find('input[type="checkbox"]').setValue(true)
+    expect(wrapper.text()).toContain('1 selected')
+    await wrapper.find('.row-delete').trigger('click')
+    await wrapper.find('.confirm').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('1 selected')
+  })
+})
+
+describe('printing', () => {
+  it('leaves the notification banner off the page', () => {
+    const css = readFileSync('src/style.css', 'utf8')
+    const hidden = css.match(/@media print \{\s*([^{}]*)\{\s*display: none !important;/)[1]
+
+    expect(hidden).toContain('.app-banner')
+  })
+})

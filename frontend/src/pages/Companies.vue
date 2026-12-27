@@ -1,33 +1,15 @@
 <template>
   <div class="page">
-    <button
-      class="back-btn"
-      @click="$router.back()"
-    >
-      ← Back
-    </button>
-
-    <div class="page-header">
-      <div class="page-header__content">
-        <span class="page-header__eyebrow">Companies</span>
-        <h1 class="page-title">
-          Client companies
-        </h1>
-      </div>
+    <ActionBar>
       <button
         class="btn-primary"
         @click="openCreate"
       >
         + New Company
       </button>
-    </div>
+    </ActionBar>
 
-    <p
-      v-if="loading"
-      class="empty-text"
-    >
-      Loading...
-    </p>
+    <SkeletonList v-if="loading" />
     <p
       v-else-if="companies.length === 0"
       class="empty-text"
@@ -40,7 +22,7 @@
       class="card-list"
     >
       <div
-        v-for="company in companies"
+        v-for="company in paginatedCompanies"
         :key="company.id"
         class="table-card overflow-hidden"
       >
@@ -59,7 +41,12 @@
               class="clear-filters"
               @click="toggleRates(company)"
             >
-              {{ expandedCompany === company.id ? 'Hide Rates ↑' : 'Car Rates ↓' }}
+              {{ expandedCompany === company.id ? 'Hide Rates' : 'Car Rates' }}
+              <component
+                :is="expandedCompany === company.id ? ChevronUp : ChevronDown"
+                :size="14"
+                class="inline-icon"
+              />
             </button>
             <RowActionMenu
               @edit="openEdit(company)"
@@ -71,7 +58,7 @@
         <!-- Car Rates Panel -->
         <div
           v-if="expandedCompany === company.id"
-          class="border-t border-white/8 px-4 py-4"
+          class="border-t border-[var(--border-subtle)] px-4 py-4"
         >
           <p class="section-label mb-3">
             Car Rate Overrides
@@ -189,6 +176,14 @@
       </div>
     </div>
 
+    <PaginationBar
+      :page="currentPage"
+      :total="companies.length"
+      :page-start="pageStart"
+      :page-end="pageEnd"
+      @update:page="goToPage"
+    />
+
     <!-- Company Modal -->
     <Teleport to="body">
       <div
@@ -205,7 +200,7 @@
               class="btn-cancel text-xl leading-none"
               @click="closeModal"
             >
-              ×
+              <X :size="18" />
             </button>
           </div>
           <form
@@ -269,6 +264,11 @@
 </template>
 
 <script setup>
+import ActionBar from '../components/ActionBar.vue'
+import { ChevronDown, ChevronUp, X } from '@lucide/vue'
+import SkeletonList from '../components/SkeletonList.vue'
+import PaginationBar from '../components/PaginationBar.vue'
+import { usePagination } from '../composables/usePagination'
 import { ref, onMounted } from 'vue'
 import api from '../api'
 import { notify } from '../store/notification'
@@ -280,6 +280,14 @@ import RowActionMenu from '../components/RowActionMenu.vue'
 const { visible: confirmVisible, title: confirmTitle, message: confirmMessage,
         confirmLabel, destructive, ask, onConfirm, onCancel } = useConfirm()
 const companies = ref([])
+
+const {
+  paginated: paginatedCompanies,
+  currentPage,
+  pageStart,
+  pageEnd,
+  goToPage,
+} = usePagination(companies)
 const cars = ref([])
 const loading = ref(true)
 const showModal = ref(false)

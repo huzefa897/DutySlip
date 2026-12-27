@@ -11,7 +11,7 @@
       aria-label="Open row actions"
       @click.stop="toggleMenu"
     >
-      ⋮
+      <EllipsisVertical :size="16" />
     </button>
 
     <Teleport to="body">
@@ -27,6 +27,14 @@
           class="row-menu__dropdown"
           :style="menuStyle"
         >
+          <button
+            v-if="showView"
+            type="button"
+            class="row-menu__item"
+            @click="emitAction('view')"
+          >
+            View
+          </button>
           <button
             type="button"
             class="row-menu__item"
@@ -56,10 +64,14 @@
 </template>
 
 <script setup>
+import { EllipsisVertical } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
-defineProps({ showPrint: { type: Boolean, default: false } })
-const emit = defineEmits(['edit', 'delete', 'print'])
+defineProps({
+  showPrint: { type: Boolean, default: false },
+  showView: { type: Boolean, default: false },
+})
+const emit = defineEmits(['edit', 'delete', 'print', 'view'])
 
 const open = ref(false)
 const triggerRef = ref(null)

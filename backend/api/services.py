@@ -1,5 +1,6 @@
 from decimal import Decimal
 from datetime import datetime
+from django.db import transaction
 from .models import DutySlip, Invoice, CompanyCarRate
 
 KM_THRESHOLD = Decimal("80")
@@ -107,9 +108,14 @@ def compute_outstation_trip(trip: DutySlip) -> DutySlip:
     return trip
 
 
+@transaction.atomic
 def compute_invoice_total(invoice: Invoice) -> Invoice:
+    # Totals of one invoice take turns, so each sees the other's saved slips.
+    # no_key: slips pointing at the invoice don't count as competing for it.
+    Invoice.objects.select_for_update(no_key=True).get(pk=invoice.pk)
     trips = DutySlip.objects.filter(invoice=invoice)
     grand_total = sum((t.row_total for t in trips), Decimal("0"))
     invoice.grand_total = grand_total
-    invoice.save()
+    # Only the total, so a status changed meanwhile is not overwritten
+    invoice.save(update_fields=["grand_total"])
     return invoice

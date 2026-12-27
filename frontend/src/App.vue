@@ -1,47 +1,43 @@
 <template>
   <div class="app-shell">
-    <Transition name="banner-slide">
-      <div
-        v-if="notification.message.value"
-        class="app-banner px-6 py-3 flex items-center justify-between text-sm"
-        :class="notification.type.value === 'success'
-          ? 'text-green-300'
-          : 'text-red-300'"
+    <BottomNav />
+
+    <div
+      v-if="notification.message.value"
+      class="app-banner px-6 py-3 flex items-center justify-between text-sm"
+      :class="notification.type.value === 'success'
+        ? 'text-[var(--success)]'
+        : 'text-[var(--danger)]'"
+    >
+      <span>{{ notification.message.value }}</span>
+      <button
+        class="text-lg leading-none opacity-60 hover:opacity-100 transition-opacity"
+        @click="clearNotification"
       >
-        <span>{{ notification.message.value }}</span>
-        <button
-          class="text-lg leading-none opacity-60 hover:opacity-100 transition-opacity"
-          @click="clearNotification"
-        >
-          ×
-        </button>
-      </div>
-    </Transition>
+        <X :size="18" />
+      </button>
+    </div>
 
     <!-- Page Content -->
     <main class="app-main">
+      <AppBreadcrumb />
       <router-view v-slot="{ Component, route }">
-        <Transition
-          name="route-fade"
-          mode="out-in"
+        <div
+          :key="route.fullPath"
+          class="app-route-view"
         >
-          <div
-            :key="route.fullPath"
-            class="app-route-view"
-          >
-            <component :is="Component" />
-          </div>
-        </Transition>
+          <component :is="Component" />
+        </div>
       </router-view>
     </main>
-
-    <BottomNav />
   </div>
 </template>
 
 <script setup>
+import { X } from '@lucide/vue'
 import { onMounted } from 'vue'
 import BottomNav from './components/BottomNav.vue'
+import AppBreadcrumb from './components/AppBreadcrumb.vue'
 import { notification, clearNotification } from './store/notification'
 import { setCurrency } from './store/currency'
 import api from './api'

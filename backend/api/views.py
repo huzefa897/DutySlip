@@ -1,6 +1,7 @@
 from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
+from django.db import transaction
 from django.template.loader import render_to_string
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404
@@ -251,6 +252,8 @@ def trip_list(request):
             trip.party_name = trip.party.name
         trip = compute_trip(trip)
         trip.save()
+        if trip.invoice:
+            compute_invoice_total(trip.invoice)
         return Response(DutySlipSerializer(trip).data, status=status.HTTP_201_CREATED)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -266,32 +269,83 @@ def trip_detail(request, pk):
         return Response(DutySlipSerializer(trip).data)
 
     if request.method == "PUT":
-        old_invoice = trip.invoice
-        old_pricing = (trip.car_id, trip.company_id)
-        serializer = DutySlipSerializer(trip, data=request.data)
-        if serializer.is_valid():
-            trip = serializer.save()
-            if trip.party:
-                trip.party_name = trip.party.name
-            if (trip.car_id, trip.company_id) != old_pricing:
-                # A different car or company means different rates
-                trip.base_rate = trip.extra_km_rate = trip.extra_hr_rate = None
-                trip.outstation_rate = 0
-            trip = compute_trip(trip)
-            trip.save()
-            if old_invoice and old_invoice != trip.invoice:
-                compute_invoice_total(old_invoice)
-            if trip.invoice:
-                compute_invoice_total(trip.invoice)
-            return Response(DutySlipSerializer(trip).data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        return _update_trip(trip, request.data)
 
     if request.method == "DELETE":
-        invoice = trip.invoice
-        trip.delete()
-        if invoice:
-            compute_invoice_total(invoice)
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        return _delete_trip(trip)
+
+
+def _update_trip(trip, data):
+    old_invoice = trip.invoice
+    old_pricing = (trip.car_id, trip.company_id)
+    serializer = DutySlipSerializer(trip, data=data)
+    if not serializer.is_valid():
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    trip = serializer.save()
+    if trip.party:
+        trip.party_name = trip.party.name
+    if (trip.car_id, trip.company_id) != old_pricing:
+        # A different car or company means different rates
+        trip.base_rate = trip.extra_km_rate = trip.extra_hr_rate = None
+        trip.outstation_rate = 0
+    trip = compute_trip(trip)
+    trip.save()
+    if old_invoice and old_invoice != trip.invoice:
+        compute_invoice_total(old_invoice)
+    if trip.invoice:
+        compute_invoice_total(trip.invoice)
+    return Response(DutySlipSerializer(trip).data)
+
+
+def _delete_trip(trip):
+    invoice = trip.invoice
+    trip.delete()
+    if invoice:
+        compute_invoice_total(invoice)
+    return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@api_view(["GET"])
+def invoice_edit(request, pk):
+    """An invoice and only its own duty slips, for the invoice edit page."""
+    try:
+        invoice = Invoice.objects.get(pk=pk)
+    except Invoice.DoesNotExist:
+        return Response(
+            {"error": "Invoice not found"}, status=status.HTTP_404_NOT_FOUND
+        )
+
+    trips = invoice.trips.select_related("car", "company").order_by("date", "id")
+    serializer = InvoiceSerializer(invoice)
+    # Left out before serializing, or every slip would be read twice
+    serializer.fields.pop("trips")
+    data = serializer.data
+    return Response(
+        {"invoice": data, "duty_slips": DutySlipSerializer(trips, many=True).data}
+    )
+
+
+@api_view(["PUT", "DELETE"])
+@transaction.atomic
+def invoice_edit_trip(request, pk, trip_id):
+    """Change or delete one duty slip of this invoice; other slips are a 404."""
+    try:
+        # Locked, so the slip can't move to another invoice while being changed
+        trip = DutySlip.objects.select_for_update().get(pk=trip_id, invoice_id=pk)
+    except DutySlip.DoesNotExist:
+        return Response(
+            {"error": "Trip not found on this invoice"},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    if request.method == "DELETE":
+        return _delete_trip(trip)
+
+    # The slip stays on this invoice whatever the request says
+    data = request.data.copy()
+    data["invoice"] = trip.invoice_id
+    return _update_trip(trip, data)
 
 
 @api_view(["POST"])

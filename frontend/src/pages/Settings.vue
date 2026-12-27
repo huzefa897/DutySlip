@@ -1,36 +1,18 @@
 <template>
   <div class="page">
-    <button
-      class="back-btn"
-      @click="$router.back()"
-    >
-      ← Back
-    </button>
-
-    <div class="page-header">
-      <div class="page-header__content">
-        <span class="page-header__eyebrow">Settings</span>
-        <h1 class="page-title">
-          Business Settings
-        </h1>
-        <p class="page-header__subtitle">
-          Configure your business details, logo, and currency.
-        </p>
-      </div>
+    <ActionBar>
       <router-link
         to="/settings/backup"
         class="btn-secondary"
       >
         Backup Settings
       </router-link>
-    </div>
+    </ActionBar>
 
-    <div
+    <SkeletonList
       v-if="loading"
-      class="empty-text"
-    >
-      Loading...
-    </div>
+      :height="56"
+    />
 
     <section
       v-else
@@ -164,6 +146,8 @@
 </template>
 
 <script setup>
+import ActionBar from '../components/ActionBar.vue'
+import SkeletonList from '../components/SkeletonList.vue'
 import { ref, onMounted } from 'vue'
 import api from '../api'
 import { notify } from '../store/notification'

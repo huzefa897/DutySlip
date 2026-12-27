@@ -1,32 +1,18 @@
 <template>
   <div class="page">
-    <button
-      class="back-btn"
-      @click="$router.back()"
-    >
-      ← Back
-    </button>
-    <div class="page-header">
-      <div class="page-header__content">
-        <span class="page-header__eyebrow">Cars</span>
-        <h1 class="page-title">
-          Fleet pricing
-        </h1>
-      </div>
+    <ActionBar>
       <button
         class="btn-primary"
         @click="openCreate"
       >
         + New Car
       </button>
-    </div>
+    </ActionBar>
 
-    <p
+    <SkeletonList
       v-if="loading"
-      class="empty-text"
-    >
-      Loading...
-    </p>
+      :height="48"
+    />
 
     <p
       v-else-if="cars.length === 0"
@@ -63,7 +49,7 @@
           </thead>
           <tbody>
             <tr
-              v-for="car in cars"
+              v-for="car in paginatedCars"
               :key="car.id"
             >
               <td>
@@ -93,6 +79,13 @@
           </tbody>
         </table>
       </div>
+      <PaginationBar
+        :page="currentPage"
+        :total="cars.length"
+        :page-start="pageStart"
+        :page-end="pageEnd"
+        @update:page="goToPage"
+      />
     </section>
 
     <!-- Modal -->
@@ -111,7 +104,7 @@
               class="btn-cancel text-xl leading-none"
               @click="closeModal"
             >
-              ×
+              <X :size="18" />
             </button>
           </div>
 
@@ -216,6 +209,11 @@
 </template>
 
 <script setup>
+import ActionBar from '../components/ActionBar.vue'
+import { X } from '@lucide/vue'
+import SkeletonList from '../components/SkeletonList.vue'
+import PaginationBar from '../components/PaginationBar.vue'
+import { usePagination } from '../composables/usePagination'
 import { ref, onMounted } from 'vue'
 import api from '../api'
 import { currencySymbol } from '../store/currency'
@@ -228,6 +226,14 @@ const { visible: confirmVisible, title: confirmTitle, message: confirmMessage,
   confirmLabel, destructive, ask, onConfirm, onCancel } = useConfirm()
 
 const cars = ref([])
+
+const {
+  paginated: paginatedCars,
+  currentPage,
+  pageStart,
+  pageEnd,
+  goToPage,
+} = usePagination(cars)
 const loading = ref(true)
 const showModal = ref(false)
 const submitting = ref(false)

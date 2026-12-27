@@ -1,6 +1,74 @@
 <template>
   <nav class="floating-nav">
+    <div class="nav-brand">
+      <span
+        class="nav-brand__logo"
+        aria-hidden="true"
+      >
+        <CarFront :size="26" />
+      </span>
+      <span class="nav-brand__name">Your Logo</span>
+      <button
+        type="button"
+        class="icon-btn nav-brand__toggle"
+        :aria-label="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+        :aria-expanded="!collapsed"
+        @click="collapsed = !collapsed"
+      >
+        <component
+          :is="collapsed ? PanelLeftOpen : PanelLeftClose"
+          :size="16"
+        />
+      </button>
+    </div>
     <div class="floating-nav__inner">
+      <div class="floating-nav__item">
+        <DropdownMenuRoot>
+          <DropdownMenuTrigger
+            class="floating-nav__link nav-create"
+            aria-label="Create"
+            :title="collapsed ? 'Create' : undefined"
+          >
+            <Plus
+              class="floating-nav__icon"
+              :stroke-width="2"
+              aria-hidden="true"
+            />
+            <span class="floating-nav__label">Create</span>
+            <ChevronDown
+              class="nav-create__chevron"
+              :size="16"
+              aria-hidden="true"
+            />
+          </DropdownMenuTrigger>
+          <DropdownMenuPortal>
+            <DropdownMenuContent
+              class="nav-menu"
+              :side="isNarrow ? 'top' : 'right'"
+              align="start"
+              :side-offset="12"
+            >
+              <DropdownMenuItem
+                v-for="action in createActions"
+                :key="action.to"
+                as-child
+              >
+                <router-link
+                  :to="action.to"
+                  class="nav-menu__item"
+                >
+                  <component
+                    :is="action.icon"
+                    :size="16"
+                    aria-hidden="true"
+                  />
+                  {{ action.label }}
+                </router-link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenuPortal>
+        </DropdownMenuRoot>
+      </div>
       <div
         v-for="item in items"
         :key="item.label"
@@ -10,19 +78,15 @@
           :to="item.to"
           class="floating-nav__link"
           :class="{ 'is-active': isActive(item) }"
+          :title="collapsed ? item.label : undefined"
+          :aria-label="item.label"
         >
-          <svg
+          <component
+            :is="item.icon"
             class="floating-nav__icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
+            :stroke-width="1.8"
             aria-hidden="true"
-          >
-            <path :d="item.icon" />
-          </svg>
+          />
           <span class="floating-nav__label">{{ item.label }}</span>
         </router-link>
       </div>
@@ -31,17 +95,42 @@
 </template>
 
 <script setup>
+import { onUnmounted, ref, watchEffect } from 'vue'
+import { Building2, Car, CarFront, ChevronDown, FileText, House, List, PanelLeftClose, PanelLeftOpen, Plus, Settings } from '@lucide/vue'
+import {
+  DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger,
+} from 'reka-ui'
 import { useRoute } from 'vue-router'
 
 const route = useRoute()
 
+// Remembered between visits; the width itself is set in style.css
+const collapsed = ref(localStorage.getItem('nav-collapsed') === 'true')
+
+watchEffect(() => {
+  localStorage.setItem('nav-collapsed', collapsed.value)
+  document.documentElement.classList.toggle('nav-collapsed', collapsed.value)
+})
+
+const createActions = [
+  { label: 'Duty Slip', to: '/duty-slips/create', icon: List },
+  { label: 'Invoice', to: '/invoices/create', icon: FileText },
+]
+
+// On phones the nav is a bottom bar, so the menu opens upwards
+const narrow = window.matchMedia('(max-width: 767px)')
+const isNarrow = ref(narrow.matches)
+const onResize = event => { isNarrow.value = event.matches }
+narrow.addEventListener('change', onResize)
+onUnmounted(() => narrow.removeEventListener('change', onResize))
+
 const items = [
-  { label: 'Home', to: '/', match: ['/'], icon: 'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5' },
-  { label: 'Duty Slips', to: '/duty-slips', match: ['/duty-slips', '/duty-slips/create'], icon: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01' },
-  { label: 'Invoices', to: '/invoices', match: ['/invoices', '/invoices/create'], dynamic: /^\/invoices\/[^/]+$/, icon: 'M7 3h7l5 5v13H7zM14 3v5h5M9 13h6M9 17h6' },
-  { label: 'Cars', to: '/cars', match: ['/cars'], icon: 'M5 16l1-5 3-4h6l3 4 1 5M6 16h12M8 19h.01M16 19h.01' },
-  { label: 'Companies', to: '/companies', match: ['/companies'], icon: 'M4 21V7l8-4 8 4v14M9 21V11h6v10M8 8h.01M16 8h.01' },
-  { label: 'Settings', to: '/settings', match: ['/settings'], icon: 'M12 3v2.2M12 18.8V21M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M3 12h2.2M18.8 12H21M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56M15.5 12A3.5 3.5 0 1 1 8.5 12A3.5 3.5 0 0 1 15.5 12z' },
+  { label: 'Home', to: '/', match: ['/'], icon: House },
+  { label: 'Duty Slips', to: '/duty-slips', match: ['/duty-slips', '/duty-slips/create'], dynamic: /^\/duty-slips\/[^/]+$/, icon: List },
+  { label: 'Invoices', to: '/invoices', match: ['/invoices', '/invoices/create'], dynamic: /^\/invoices\/[^/]+(\/edit)?$/, icon: FileText },
+  { label: 'Cars', to: '/cars', match: ['/cars'], icon: Car },
+  { label: 'Companies', to: '/companies', match: ['/companies'], icon: Building2 },
+  { label: 'Settings', to: '/settings', match: ['/settings'], icon: Settings },
 ]
 
 function isActive(item) {
