@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from django.db import migrations, models
 
@@ -20,19 +20,22 @@ def recover_rates(apps, schema_editor):
     DutySlip = apps.get_model("api", "DutySlip")
     cent = Decimal("0.01")
     for trip in DutySlip.objects.filter(trip_type="regular", row_total__gt=0):
+        # Each charge was rounded on its own, so the stored amounts don't add
+        # back up to the total. Recompute them unrounded before taking them off.
+        extra = Decimal("0")
+        if trip.extra_kms:
+            trip.extra_km_rate = (trip.extra_kms_amount / trip.extra_kms).quantize(cent)
+            extra += trip.extra_km_rate * trip.extra_kms
+        if trip.extra_hrs:
+            hrs = unrounded_extra_hrs(trip)
+            trip.extra_hr_rate = (trip.extra_hrs_amount / hrs).quantize(cent)
+            extra += trip.extra_hr_rate * hrs
         trip.base_rate = (
             trip.row_total
-            - trip.extra_kms_amount
-            - trip.extra_hrs_amount
+            - extra.quantize(cent, ROUND_HALF_UP)
             - trip.driver_bhatta
             - trip.parking
         )
-        if trip.extra_kms:
-            trip.extra_km_rate = (trip.extra_kms_amount / trip.extra_kms).quantize(cent)
-        if trip.extra_hrs:
-            trip.extra_hr_rate = (
-                trip.extra_hrs_amount / unrounded_extra_hrs(trip)
-            ).quantize(cent)
         trip.save(update_fields=["base_rate", "extra_km_rate", "extra_hr_rate"])
 
 

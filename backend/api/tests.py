@@ -113,6 +113,27 @@ class TripTests(Base):
         trip.refresh_from_db()
         self.assertEqual(trip.row_total, total)
 
+    def test_recovered_base_rate_reprices_to_the_same_total(self):
+        # Each extra charge was rounded on its own, so they don't add back up
+        Car.objects.filter(pk=self.car.pk).update(
+            base_rate=100, extra_km_rate="2.04", extra_hr_rate="3.31"
+        )
+        changes = {"end_kms": "81.11", "end_time": "18:20"}
+        trip = self.make_trip(**changes)
+        trip.refresh_from_db()
+        total = trip.row_total
+        DutySlip.objects.update(base_rate=None, extra_km_rate=None, extra_hr_rate=None)
+        import_module("api.migrations.0013_dutyslip_rates").recover_rates(apps, None)
+        trip.refresh_from_db()
+        self.assertEqual(trip.base_rate, 100)
+        self.client.put(
+            f"/api/trips/{trip.id}/",
+            self.payload(notes="edited", **changes),
+            format="json",
+        )
+        trip.refresh_from_db()
+        self.assertEqual(trip.row_total, total)
+
 
 class InvoiceTests(Base):
     def test_assign_rejects_other_company_and_finalised(self):
