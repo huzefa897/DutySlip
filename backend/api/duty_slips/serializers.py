@@ -1,3 +1,5 @@
+from collections.abc import Mapping
+
 from rest_framework import serializers
 
 from api.models import DutySlip
@@ -30,6 +32,15 @@ class DutySlipSerializer(serializers.ModelSerializer):
             "outstation_rate",
         ]
 
+    def to_internal_value(self, data):
+        # The forms send "" for times that don't apply, such as outstation ones
+        if isinstance(data, Mapping):
+            blank = [n for n in ("start_time", "end_time") if data.get(n) == ""]
+            if blank:
+                data = data.copy()
+                data.update(dict.fromkeys(blank))
+        return super().to_internal_value(data)
+
     def validate(self, attrs):
         def value(name, default=None):
             if name in attrs:
@@ -59,6 +70,15 @@ class DutySlipSerializer(serializers.ModelSerializer):
         if invoice and invoice.duty_type != duty_type:
             raise serializers.ValidationError(
                 {"invoice": "Duty type must match the invoice duty type."}
+            )
+
+        guest = value("guest")
+        changed = not self.instance or (
+            (guest, company) != (self.instance.guest, self.instance.company)
+        )
+        if guest and changed and guest.company_id != company.id:
+            raise serializers.ValidationError(
+                {"guest": "This guest belongs to a different company."}
             )
 
         moved = invoice != old_invoice

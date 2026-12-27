@@ -2,6 +2,8 @@ import base64
 from datetime import datetime, timezone
 from unittest import mock
 
+import requests
+
 from api.common.testing import PNG_LOGO, Base
 from api.models import BusinessSettings, Company, DutySlip, Invoice, Guest
 
@@ -34,6 +36,35 @@ class BackupTests(Base):
 
     def restore(self, data):
         return self.client.post("/api/restore/", data, format="json")
+
+    def test_downloading_a_backup_does_not_push_to_github(self):
+        with mock.patch("api.backups.github.http_requests.put") as put:
+            res = self.client.get("/api/backup/")
+        self.assertEqual(res.status_code, 200)
+        put.assert_not_called()
+
+    def test_a_push_reports_when_github_is_unreachable(self):
+        with mock.patch(
+            "api.backups.github.http_requests.put",
+            side_effect=requests.ConnectionError,
+        ):
+            res = self.client.post("/api/backup/github/push/")
+        self.assertIn("error", res.data)
+
+    def test_restoring_an_older_backup_does_not_free_issued_serials(self):
+        older = self.client.get("/api/backup/").json()
+        issued = self.client.post(
+            "/api/invoices/", {"company": self.company.id}, format="json"
+        ).data["number"]
+        for _ in range(2):
+            res = self.client.post("/api/restore/", older, format="json")
+            self.assertEqual(res.status_code, 200, res.data)
+
+        again = self.client.post(
+            "/api/invoices/", {"company": self.company.id}, format="json"
+        ).data["number"]
+
+        self.assertEqual((issued, again), ("ST/786/002", "ST/786/003"))
 
     def test_round_trip(self):
         data = self.backup()

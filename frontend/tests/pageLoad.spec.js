@@ -27,7 +27,7 @@ const DATA = {
 const PAGES = {
   '/': ['/invoices/', '/settings/', '/duty-slips/'],
   '/duty-slips': ['/settings/', '/duty-slips/'],
-  '/duty-slips/create': ['/cars/', '/companies/', '/invoices/', '/settings/'],
+  '/duty-slips/create': ['/cars/', '/companies/', '/duty-slips/', '/invoices/', '/settings/'],
   '/duty-slips/print': ['/settings/'],
   '/duty-slips/1': ['/settings/', '/duty-slips/1/'],
   '/invoices': ['/invoices/', '/settings/'],

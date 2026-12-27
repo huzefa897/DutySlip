@@ -1,3 +1,4 @@
+import { formatDate } from '../../shared/utils/date'
 
 export function formatDutyType(type) {
   return type === 'outstation' ? 'Outstation' : 'Regular'
@@ -15,7 +16,7 @@ function escapeHtml(value) {
 export function buildDutySlipReport({ dutySlips, total, currency, title, date, filters }) {
   const rows = dutySlips.map((dutySlip) => `
     <tr>
-      <td>${escapeHtml(dutySlip.date)}</td>
+      <td>${escapeHtml(formatDate(dutySlip.date))}</td>
       <td>${escapeHtml(formatDutyType(dutySlip.duty_type))}</td>
       <td>${escapeHtml(dutySlip.guest_name)}</td>
       <td>${escapeHtml(dutySlip.company_name)}</td>

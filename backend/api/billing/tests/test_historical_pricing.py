@@ -77,7 +77,7 @@ class HistoricalPricingTests(Base):
         self.make_duty_slip(duty_type="outstation", invoice=self.invoice.id)
         self.assertEqual(self.excel_row()[0]["Basic Rate"], 100)
 
-    def test_current_behaviour_a_zero_outstation_rate_is_priced_again(self):
+    def test_an_outstation_slip_keeps_a_rate_of_zero(self):
         Car.objects.filter(pk=self.car.pk).update(outstation_rate=0)
         duty_slip = self.make_duty_slip(duty_type="outstation")
         Car.objects.filter(pk=self.car.pk).update(outstation_rate=7)
@@ -86,4 +86,4 @@ class HistoricalPricingTests(Base):
             self.payload(duty_type="outstation"),
             format="json",
         )
-        self.assertEqual(DutySlip.objects.get().amount, 700)
+        self.assertEqual(DutySlip.objects.get().amount, 0)

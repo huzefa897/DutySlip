@@ -52,6 +52,7 @@ def update_duty_slip(serializer):
     check_unlocked(old_invoice)
     old_pricing = (duty_slip.car_id, duty_slip.company_id)
     old_car, old_company = old_pricing
+    was_outstation = duty_slip.duty_type == "outstation"
 
     duty_slip = serializer.save()
     if duty_slip.guest:
@@ -65,6 +66,8 @@ def update_duty_slip(serializer):
         # A different car or company means different rates
         duty_slip.base_rate = duty_slip.extra_km_rate = duty_slip.extra_hr_rate = None
         duty_slip.outstation_rate = 0
+    elif was_outstation:
+        duty_slip.keeps_outstation_rate = True
     duty_slip = compute_duty_slip(duty_slip)
     duty_slip.save()
     if old_invoice and old_invoice != duty_slip.invoice:

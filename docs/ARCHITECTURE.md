@@ -13,7 +13,7 @@ One Django app, `api`, split into packages.
 | `companies` | Company, Guest | `companies/`, `guests/`, `invoice-guests/` |
 | `fleet` | Car | `cars/` |
 | `billing` | CompanyRate, rates, charges | `companies/<id>/rates/`, `cars/<id>/rates/`, `cars/<id>/price-history/` |
-| `duty_slips` | DutySlip, its changes, invoice totals, report, slip PDF | `duty-slips/` |
+| `duty_slips` | DutySlip, its changes, invoice totals, report, slip PDF, unfinished drafts | `duty-slips/`, `duty-slip-drafts/` |
 | `invoices` | Invoice, its number, PDF, Excel | `invoices/` |
 | `backups` | export, restore, GitHub | `backup/`, `restore/` |
 | `business_settings` | BusinessSettings, BusinessSnapshot | `settings/` |
@@ -74,7 +74,8 @@ Likewise `templates/invoice.html` follows `InvoiceSheet.vue`.
 ### Car 3D model
 
 A car may hold a sketchfab.com link (`model_url`), the only host accepted. Its
-page loads Sketchfab's viewer script, or waits for a click on a slow connection.
+page shows Sketchfab's embed in a frame, or waits for a click on a slow connection.
+Sketchfab's scripts are never loaded into the app itself.
 
 ### Backups
 
@@ -127,11 +128,9 @@ Found during the restructure and deliberately left unchanged.
   secret key have unsafe defaults.
 - `.env.example` holds a fixed secret key that installs may copy unchanged.
 - Re-totalling locks no rows, so two changes at once can overwrite a total.
-- `GET /api/backup/` also pushes to GitHub, and GitHub requests have no timeout.
+- GitHub list and restore requests have no timeout.
 - Outstation slips store no `base_rate`, so the invoice Excel "Basic Rate"
   column shows today's rate. A test records this.
-- A stored `outstation_rate` of 0 counts as missing and is priced again. A test
-  records this.
 
 ## Integrating `feat/auth-users`
 

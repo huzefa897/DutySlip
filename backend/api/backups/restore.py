@@ -17,10 +17,11 @@ from api.models import (
     Company,
     CompanyRate,
     DutySlip,
+    DutySlipDraft,
     Invoice,
     Guest,
 )
-from api.invoices.numbering import number_before_prefixes
+from api.invoices.numbering import number_before_prefixes, remember_serials
 
 from .legacy import upgrade
 
@@ -65,7 +66,10 @@ def restore_backup(backup):
     current = BusinessSettings.objects.first()
     kept = {f: getattr(current, f) for f in (*GITHUB_FIELDS, "logo")} if current else {}
 
+    remember_serials()
+
     for model in (
+        DutySlipDraft,
         DutySlip,
         Invoice,
         CompanyRate,
@@ -112,6 +116,13 @@ def restore_backup(backup):
     for row in duty_slip_rows:
         DutySlip.objects.create(**row)
 
+    for row in backup.get("duty_slip_drafts", []):
+        draft = DutySlipDraft.all_objects.create(**row)
+        # create() overwrites auto_now fields
+        DutySlipDraft.all_objects.filter(pk=draft.pk).update(
+            updated_at=row["updated_at"]
+        )
+
     settings_rows = backup.get("business_settings") or [
         {"name": "", "abn": "", "address": "", "phone": "", "email": ""}
     ]
@@ -142,6 +153,7 @@ def restore_backup(backup):
             CompanyRate,
             Invoice,
             DutySlip,
+            DutySlipDraft,
             BusinessSettings,
             BusinessSnapshot,
             AuditEntry,

@@ -1,0 +1,44 @@
+# Dependabot reads this file from the default branch only.
+version: 2
+updates:
+  # backend/Pipfile and Pipfile.lock
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: weekly
+    groups:
+      backend:
+        update-types: [minor, patch]
+
+  # The pnpm workspace: root, frontend and electron share one lockfile
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      javascript:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Compose files are left out: a new Postgres major can't read the existing
+  # data volume, so that upgrade is done by hand.
+  - package-ecosystem: docker
+    directories:
+      - /backend
+      - /frontend
+    schedule:
+      interval: weekly
+    ignore:
+      # Python must match backend/Pipfile and CI
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Move Node to a new major by hand, together with CI
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]

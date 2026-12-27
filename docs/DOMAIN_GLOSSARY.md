@@ -24,6 +24,7 @@ API and in the database. Terms are final and the code follows them.
 | Amount | The charge for one duty slip | Row Total, Trip Total |
 | Total | The sum of an invoice's amounts | Grand Total, Invoice Total |
 | Invoice Number | Prefix from Settings plus a running serial, stored on the invoice (`number`) | Reference, Ref |
+| Duty Slip Draft | An unfinished new duty slip, autosaved (`DutySlipDraft`); not a duty slip | Draft Duty Slip |
 | Snapshot | Details a duty slip or invoice keeps from when it was created | |
 | Audit Entry | One recorded action on one record | History, Event |
 | Draft / Finalised | Invoice workflow status | |

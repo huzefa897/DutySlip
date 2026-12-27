@@ -28,7 +28,12 @@ def push_to_github(biz, data):
         "message": f"backup: {datetime.date.today()} {datetime.datetime.now().strftime('%H:%M:%S')}",
         "content": content,
     }
-    res = http_requests.put(api_url, headers=_headers(biz), json=payload)
+    try:
+        res = http_requests.put(
+            api_url, headers=_headers(biz), json=payload, timeout=30
+        )
+    except http_requests.RequestException:
+        return False
     return res.status_code in [200, 201]
 
 

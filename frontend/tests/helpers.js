@@ -3,9 +3,6 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
-// Page tests must not fetch Sketchfab's viewer script
-window.Sketchfab = class { init() {} }
-
 export const slip = (id, extra = {}) => ({
   id, date: `2026-04-0${id}`, guest_name: `Guest ${id}`, guest: 1,
   company: 2, company_name: 'Acme', car: 3, car_name: 'Camry', duty_type: 'regular',
@@ -61,7 +58,7 @@ export async function mountAt(component, path, options = {}) {
   const page = { render: () => null }
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: ['/duty-slips', '/duty-slips/print', '/duty-slips/:id', '/invoices', '/invoices/:id', '/invoices/:id/edit', '/cars', '/cars/new', '/cars/:id']
+    routes: ['/duty-slips', '/duty-slips/create/:step(guest|trip)?', '/duty-slips/print', '/duty-slips/:id', '/invoices', '/invoices/:id', '/invoices/:id/edit', '/cars', '/cars/new', '/cars/:id']
       .map(route => ({ path: route, component: page })),
   })
   router.push(path)

@@ -81,7 +81,7 @@
                 class="data-table__numeric data-table__muted"
                 data-label="Date"
               >
-                {{ invoice.created_at?.slice(0, 10) }}
+                {{ formatDate(invoice.created_at) }}
               </td>
               <td data-label="Company">
                 <span class="cell-title">{{ invoice.company_name }}</span>
@@ -181,6 +181,7 @@
 </template>
 
 <script setup>
+import { formatDate } from '../../../shared/utils/date'
 import SkeletonList from '../../../shared/components/SkeletonList.vue'
 import PaginationBar from '../../../shared/components/PaginationBar.vue'
 import { ref, computed, onMounted } from 'vue'

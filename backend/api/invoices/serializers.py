@@ -37,6 +37,14 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "company_abn",
         ]
 
+    def validate(self, attrs):
+        guest, company = attrs.get("guest"), attrs.get("company")
+        if guest and company and guest.company_id != company.id:
+            raise serializers.ValidationError(
+                {"guest": "This guest belongs to a different company."}
+            )
+        return attrs
+
     def get_status_log(self, invoice):
         """When each status was last set, and by whom."""
         if not hasattr(self, "_changes"):

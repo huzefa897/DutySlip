@@ -90,3 +90,16 @@ class DutySlip(SoftDeleteModel):
 
     def __str__(self):
         return f"{self.date} - {self.car_name} - {self.guest_name} ({self.duty_type})"
+
+
+class DutySlipDraft(SoftDeleteModel):
+    """An unfinished new duty slip, autosaved. It is not a duty slip."""
+
+    # Chosen by the browser, and never reused, even once discarded
+    key = models.CharField(max_length=40, unique=True)
+    # The form as typed: incomplete and unpriced
+    data = models.JSONField(default=dict)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Draft {self.key}"

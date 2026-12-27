@@ -7,7 +7,7 @@
           Export Backup
         </p>
         <p class="card-desc">
-          Downloads a JSON file. If GitHub is configured, also pushes to your repo automatically.
+          Downloads a JSON file. To copy it to GitHub as well, use Push to GitHub.
         </p>
         <div class="card-actions">
           <a
@@ -18,7 +18,7 @@
             <Download
               :size="14"
               class="inline-icon"
-            /> Download + Push
+            /> Download
           </a>
           <button
             type="button"
@@ -29,7 +29,7 @@
             <Upload
               :size="14"
               class="inline-icon"
-            /> {{ pushing ? 'Pushing...' : 'Push to GitHub Only' }}
+            /> {{ pushing ? 'Pushing...' : 'Push to GitHub' }}
           </button>
         </div>
       </div>

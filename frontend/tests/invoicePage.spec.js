@@ -6,7 +6,7 @@ import ExportMenu from '../src/features/invoices/components/ExportMenu.vue'
 import InvoiceDetail from '../src/features/invoices/pages/InvoiceDetail.vue'
 import { invoice, mountAt, slip } from './helpers'
 
-vi.mock('../src/shared/api/client', () => ({ default: { get: vi.fn(), patch: vi.fn(), delete: vi.fn() } }))
+vi.mock('../src/shared/api/client', () => ({ default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() } }))
 
 let current
 
@@ -70,6 +70,32 @@ describe('invoice page bottom bar', () => {
 
     expect(button(wrapper, 'Reopen')).toBeTruthy()
     expect(button(wrapper, 'Mark as Unpaid')).toBeTruthy()
+  })
+})
+
+describe('invoice page', () => {
+  it('asks before assigning the selected duty slips', async () => {
+    const free = slip(2, { invoice: null, guest_name: 'Guest 1' })
+    api.post.mockResolvedValue({})
+    api.get.mockImplementation(async url => ({
+      data: { '/invoices/4/': current, '/duty-slips/': [free], '/settings/': {} }[url],
+    }))
+    const { wrapper } = await open()
+
+    await wrapper.find('.selection-item input').setValue(true)
+    await wrapper.findAll('button').find(b => b.text() === 'Assign Selected (1)').trigger('click')
+    expect(api.post).not.toHaveBeenCalled()
+    await wrapper.find('.confirm').trigger('click')
+    await flushPromises()
+
+    expect(api.post).toHaveBeenCalledWith('/invoices/4/assign/', { duty_slip_ids: [2] })
+  })
+
+  it('says so when the invoice cannot be loaded', async () => {
+    api.get.mockRejectedValue(new Error('gone'))
+    const { wrapper } = await open()
+
+    expect(wrapper.text()).toContain('Could not load this invoice')
   })
 })
 

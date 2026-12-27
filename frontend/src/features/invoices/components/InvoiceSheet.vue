@@ -134,6 +134,7 @@
 </template>
 
 <script setup>
+import { formatDate } from '../../../shared/utils/date'
 import { computed } from 'vue'
 import { documentSymbol } from '../../../shared/stores/currency'
 
@@ -146,7 +147,6 @@ const props = defineProps({
 const symbol = computed(() => documentSymbol(props.business))
 
 const businessWords = computed(() => (props.business.name || '').split(/\s+/).filter(Boolean))
-const formatDate = value => (value ? value.slice(0, 10).split('-').reverse().join('/') : '')
 </script>
 
 <style scoped>

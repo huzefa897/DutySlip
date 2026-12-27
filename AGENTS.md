@@ -66,6 +66,7 @@ Existing code that breaks a rule is listed under
 - An issued invoice number never changes, and its serial is never reused.
 - Delete means soft delete. Nothing is removed from the database.
 - Every change is recorded in the audit log, and the user confirms it first.
+  Autosaving a duty slip draft is the one exception; discarding one is both.
 - Only `billing` resolves rates and prices duty slips. Views, PDF, Excel and the
   frontend use the stored results.
 - Money is `Decimal`, never a binary float. Don't change rounding by accident.
