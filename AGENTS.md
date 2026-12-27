@@ -2,7 +2,8 @@
 
 The single source of repository-wide rules, for developers and AI agents alike.
 Add new rules here, not in tool-specific files. Keep this file to rules;
-explanations and examples belong in `docs/`.
+explanations and examples belong in `docs/`. Agents read only this file, so a
+skill or guide counts only when it is linked here.
 
 ## Read before changing code
 
@@ -16,6 +17,9 @@ explanations and examples belong in `docs/`.
 | Endpoints | [API design](docs/API_DESIGN.md) |
 | Models, writes, queries, migrations | [Database](docs/DATABASE.md) |
 | Tests | [Testing](docs/TESTING.md) |
+
+To review a pull request, follow
+[the PR review skill](.claude/skills/pr-review/SKILL.md).
 
 Worked examples from this repository: [backend](docs/examples/BACKEND_FEATURE.md),
 [frontend](docs/examples/FRONTEND_FEATURE.md),
