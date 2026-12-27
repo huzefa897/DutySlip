@@ -36,5 +36,7 @@ def pdf_html(client, url):
     with mock.patch("api.common.pdf.HTML") as renderer:
         renderer.return_value.render.return_value.write_pdf.return_value = b"%PDF"
         response = client.get(url)
-    assert response.status_code == 200, response.status_code
+    # Not an assert, which optimised Python would skip
+    if response.status_code != 200:
+        raise AssertionError(response.status_code)
     return renderer.call_args.kwargs["string"]
