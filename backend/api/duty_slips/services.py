@@ -2,15 +2,22 @@
 
 from decimal import Decimal
 
+from django.db import transaction
+
 from api.billing.calculators import compute_trip
-from api.models import DutySlip
+from api.models import DutySlip, Invoice
 
 
+@transaction.atomic
 def compute_invoice_total(invoice):
+    # Totals of one invoice take turns, so each sees the other's saved slips.
+    # no_key: slips pointing at the invoice don't count as competing for it.
+    Invoice.objects.select_for_update(no_key=True).get(pk=invoice.pk)
     trips = DutySlip.objects.filter(invoice=invoice)
     grand_total = sum((t.row_total for t in trips), Decimal("0"))
     invoice.grand_total = grand_total
-    invoice.save()
+    # Only the total, so a status changed meanwhile is not overwritten
+    invoice.save(update_fields=["grand_total"])
     return invoice
 
 

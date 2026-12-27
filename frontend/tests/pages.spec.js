@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import api from '../src/shared/api/client'
@@ -145,5 +146,14 @@ describe('Invoices page', () => {
     await flushPromises()
 
     expect(wrapper.text()).not.toContain('1 selected')
+  })
+})
+
+describe('printing', () => {
+  it('leaves the notification banner off the page', () => {
+    const css = readFileSync('src/style.css', 'utf8')
+    const hidden = css.match(/@media print \{\s*([^{}]*)\{\s*display: none !important;/)[1]
+
+    expect(hidden).toContain('.app-banner')
   })
 })
