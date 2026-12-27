@@ -2,8 +2,6 @@ name: Electron CI
 
 on:
   pull_request:
-    branches:
-      - main
 
 jobs:
   electron:
