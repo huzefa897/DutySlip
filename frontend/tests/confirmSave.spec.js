@@ -6,7 +6,6 @@ import BackupSettings from '../src/features/backups/pages/BackupSettings.vue'
 import Companies from '../src/features/companies/pages/Companies.vue'
 import DutySlipFormModal from '../src/features/duty-slips/components/DutySlipFormModal.vue'
 import CreateDutySlip from '../src/features/duty-slips/pages/CreateDutySlip.vue'
-import Cars from '../src/features/fleet/pages/Cars.vue'
 import CreateInvoice from '../src/features/invoices/pages/CreateInvoice.vue'
 import Settings from '../src/features/settings/pages/Settings.vue'
 import { mountAt, slip, stubs } from './helpers'
@@ -48,11 +47,8 @@ describe('asks before saving', () => {
     await expectConfirmFirst(wrapper, submit(wrapper))
   })
 
-  it.each([
-    ['car', Cars, 'Car'],
-    ['company', Companies, 'Company'],
-  ])('new %s', async (_, page) => {
-    const { wrapper } = await mountAt(page, '/invoices')
+  it('new company', async () => {
+    const { wrapper } = await mountAt(Companies, '/invoices')
     wrapper.vm.$.setupState.openCreate()
     await flushPromises()
 

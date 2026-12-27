@@ -26,6 +26,8 @@ urlpatterns = [
     # Cars
     path("cars/", fleet_views.car_list),
     path("cars/<int:pk>/", fleet_views.car_detail),
+    path("cars/<int:car_id>/rates/", billing_views.car_company_rates),
+    path("cars/<int:car_id>/price-history/", billing_views.car_price_history),
     # Duty slips
     path("duty-slips/", duty_slip_views.duty_slip_list),
     path("duty-slips/excel/", duty_slip_views.download_duty_slips_excel),

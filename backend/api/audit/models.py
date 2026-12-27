@@ -11,6 +11,8 @@ class AuditEntry(models.Model):
     # Blank until there is a login to say who
     user_name = models.CharField(max_length=150, blank=True)
     at = models.DateTimeField(default=timezone.now)
+    # {field: [old, new]} for price changes, otherwise empty
+    changes = models.JSONField(default=dict, blank=True)
 
     class Meta:
         indexes = [

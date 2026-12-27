@@ -9,6 +9,7 @@ import InvoiceList from '../features/invoices/pages/InvoiceList.vue'
 import InvoiceDetail from '../features/invoices/pages/InvoiceDetail.vue'
 import CreateInvoice from '../features/invoices/pages/CreateInvoice.vue'
 import Cars from '../features/fleet/pages/Cars.vue'
+import CarDetail from '../features/fleet/pages/CarDetail.vue'
 import Settings from '../features/settings/pages/Settings.vue'
 import BackupSettings from '../features/backups/pages/BackupSettings.vue'
 import Companies from '../features/companies/pages/Companies.vue'
@@ -25,6 +26,8 @@ const routes = [
   { path: '/invoices/:id/edit',      component: InvoiceEdit },
   { path: '/invoices/:id',          component: InvoiceDetail },
   { path: '/cars',                  component: Cars },
+  { path: '/cars/new',              component: CarDetail },
+  { path: '/cars/:id',              component: CarDetail },
   { path: '/settings',              component: Settings },
   { path: '/settings/backup',       component: BackupSettings },
   { path: '/companies',             component: Companies },
