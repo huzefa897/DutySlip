@@ -2,6 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import api from '../src/shared/api/client'
 import InvoiceEdit from '../src/features/invoices/pages/InvoiceEdit.vue'
+import InvoiceList from '../src/features/invoices/pages/InvoiceList.vue'
 import DutySlipList from '../src/features/duty-slips/pages/DutySlipList.vue'
 import { invoice, mountAt, slip } from './helpers'
 
@@ -131,5 +132,20 @@ describe('Invoice edit page', () => {
     const { wrapper } = await open()
 
     expect(wrapper.text()).toContain('could not be loaded')
+  })
+})
+
+describe('Invoices page', () => {
+  it('drops a deleted invoice from the bulk selection', async () => {
+    api.get.mockResolvedValue({ data: [invoice] })
+    const { wrapper } = await mountAt(InvoiceList, '/invoices/4')
+
+    await wrapper.find('input[type="checkbox"]').setValue(true)
+    expect(wrapper.text()).toContain('1 selected')
+    await wrapper.find('.row-delete').trigger('click')
+    await wrapper.find('.confirm').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('1 selected')
   })
 })
