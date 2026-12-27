@@ -27,13 +27,13 @@ class InvoiceURLFetcher(URLFetcher):
 
 
 def build_invoice_html(
-    invoice, trips, biz, currency, invoice_ref, logo_url, today, request_base_url
+    invoice, duty_slips, biz, currency, invoice_ref, logo_url, today, request_base_url
 ):
     html_string = render_to_string(
         "invoice.html",
         {
             "invoice": invoice,
-            "trips": trips,
+            "duty_slips": duty_slips,
             "settings": biz,
             "currency": currency,
             "invoice_ref": invoice_ref,

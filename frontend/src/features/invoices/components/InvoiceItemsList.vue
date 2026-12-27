@@ -4,9 +4,9 @@
     class="invoice-items"
   >
     <AccordionItem
-      v-for="trip in trips"
-      :key="trip.id"
-      :value="String(trip.id)"
+      v-for="dutySlip in dutySlips"
+      :key="dutySlip.id"
+      :value="String(dutySlip.id)"
       class="invoice-item"
     >
       <AccordionHeader as="h3">
@@ -14,9 +14,9 @@
           class="invoice-item__trigger"
           @click="revealWhenOpen"
         >
-          <span class="invoice-item__name">{{ trip.party_name }} - {{ trip.car_name }}</span>
+          <span class="invoice-item__name">{{ dutySlip.guest_name }} - {{ dutySlip.car_name }}</span>
           <span class="invoice-item__meta">
-            {{ trip.date.split('-').reverse().join('/') }} · {{ currencySymbol }}{{ trip.row_total }}
+            {{ dutySlip.date.split('-').reverse().join('/') }} · {{ currencySymbol }}{{ dutySlip.amount }}
           </span>
           <ChevronDown
             :size="18"
@@ -29,7 +29,7 @@
         <!-- Padding goes inside: the closed panel stays in the page and must be empty -->
         <div class="invoice-item__content">
           <DutySlipSheet
-            :trip="trip"
+            :duty-slip="dutySlip"
             :business="business"
           />
         </div>
@@ -45,7 +45,7 @@ import { currencySymbol } from '../../../shared/stores/currency'
 import DutySlipSheet from '../../duty-slips/components/DutySlipSheet.vue'
 
 defineProps({
-  trips: { type: Array, default: () => [] },
+  dutySlips: { type: Array, default: () => [] },
   business: { type: Object, required: true },
 })
 

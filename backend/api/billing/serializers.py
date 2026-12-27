@@ -1,11 +1,11 @@
 from rest_framework import serializers
 
-from api.models import CompanyCarRate
+from api.models import CompanyRate
 
 
-class CompanyCarRateSerializer(serializers.ModelSerializer):
+class CompanyRateSerializer(serializers.ModelSerializer):
     car_name = serializers.CharField(source="car.name", read_only=True)
 
     class Meta:
-        model = CompanyCarRate
+        model = CompanyRate
         fields = "__all__"

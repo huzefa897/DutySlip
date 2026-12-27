@@ -12,36 +12,39 @@ urlpatterns = [
     path("companies/", company_views.company_list),
     path("companies/<int:pk>/", company_views.company_detail),
     # Company Car Rates
-    path("companies/<int:company_id>/rates/", billing_views.company_car_rates),
+    path("companies/<int:company_id>/rates/", billing_views.company_rates),
     path(
         "companies/<int:company_id>/rates/<int:car_id>/",
         billing_views.delete_company_car_rate,
     ),
-    # Company Parties
-    path("companies/<int:company_id>/parties/", company_views.company_parties),
+    # Company Guests
+    path("companies/<int:company_id>/guests/", company_views.company_guests),
     path(
-        "companies/<int:company_id>/invoice-parties/",
-        company_views.company_invoice_parties,
+        "companies/<int:company_id>/invoice-guests/",
+        company_views.company_invoice_guests,
     ),
     # Cars
     path("cars/", fleet_views.car_list),
     path("cars/<int:pk>/", fleet_views.car_detail),
-    # Trips
-    path("trips/", duty_slip_views.trip_list),
-    path("trips/excel/", duty_slip_views.download_trips_excel),
-    path("trips/<int:pk>/", duty_slip_views.trip_detail),
-    path("trips/<int:pk>/duplicate/", duty_slip_views.duplicate_trip),
+    # Duty slips
+    path("duty-slips/", duty_slip_views.duty_slip_list),
+    path("duty-slips/excel/", duty_slip_views.download_duty_slips_excel),
+    path("duty-slips/<int:pk>/", duty_slip_views.duty_slip_detail),
+    path("duty-slips/<int:pk>/duplicate/", duty_slip_views.duplicate_duty_slip),
     # Invoices
     path("invoices/", invoice_views.invoice_list),
     path("invoices/bulk-excel/", invoice_views.bulk_export_excel),
     path("invoices/bulk-pdf/", invoice_views.bulk_download_invoice_pdf),
     path("invoices/<int:pk>/", invoice_views.invoice_detail),
     path("invoices/<int:pk>/edit/", invoice_views.invoice_edit),
-    path("invoices/<int:pk>/edit/<int:trip_id>/", invoice_views.invoice_edit_trip),
-    path("invoices/<int:pk>/assign/", invoice_views.assign_trips_to_invoice),
     path(
-        "invoices/<int:pk>/remove/<int:trip_id>/",
-        invoice_views.remove_trip_from_invoice,
+        "invoices/<int:pk>/edit/<int:duty_slip_id>/",
+        invoice_views.invoice_edit_duty_slip,
+    ),
+    path("invoices/<int:pk>/assign/", invoice_views.assign_duty_slips_to_invoice),
+    path(
+        "invoices/<int:pk>/remove/<int:duty_slip_id>/",
+        invoice_views.remove_duty_slip_from_invoice,
     ),
     path("invoices/<int:pk>/status/", invoice_views.update_invoice_status),
     path(

@@ -16,9 +16,9 @@ class InvoiceDocumentTests(Base):
             email="a@b.co",
             currency="INR",
         )
-        self.invoice = Invoice.objects.create(company=self.company, party_name="Guest")
+        self.invoice = Invoice.objects.create(company=self.company, guest_name="Guest")
         # 8h20m and 100 km: 100 + 40 + 1.00 + bhatta 10 + parking 5
-        self.make_trip(
+        self.make_duty_slip(
             invoice=self.invoice.id, end_time="17:20", driver_bhatta=10, parking=5
         )
         self.url = f"/api/invoices/{self.invoice.id}/"
@@ -29,7 +29,7 @@ class InvoiceDocumentTests(Base):
             row,
             {
                 "Date": "01/06/2025",
-                "Car Name": "Car",
+                "Car": "Car",
                 "Start KMs": 0,
                 "End KMs": 100,
                 "Total KMs": 100,
@@ -40,11 +40,11 @@ class InvoiceDocumentTests(Base):
                 "Driver Bhatta": 10,
                 "Basic Rate": 100,
                 "Parking": 5,
-                "Total Amount": 156,
+                "Amount": 156,
             },
         )
         texts = cell_texts(sheet)
-        self.assertIn("Grand Total: ₹156.00", texts)
+        self.assertIn("Total: ₹156.00", texts)
         self.assertIn("One Hundred And Fifty Six Rupees Only", texts)
         self.assertIn("Guest Name: Guest", texts)
 

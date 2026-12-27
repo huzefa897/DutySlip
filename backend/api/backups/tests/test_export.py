@@ -8,18 +8,18 @@ from api.models import BusinessSettings
 class ExportTests(Base):
     def test_format(self):
         data = self.client.get("/api/backup/").json()
-        self.assertEqual(data["version"], "1.0")
+        self.assertEqual(data["version"], "2.0")
         self.assertEqual(
             set(data),
             {
                 "version",
                 "exported_at",
                 "companies",
-                "parties",
+                "guests",
                 "cars",
-                "company_car_rates",
+                "company_rates",
                 "invoices",
-                "trips",
+                "duty_slips",
                 "business_settings",
             },
         )

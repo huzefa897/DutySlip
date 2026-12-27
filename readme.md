@@ -130,7 +130,7 @@ pipenv run test
 
 ### Demo data
 
-To try the app without entering records by hand, load fictional companies, guests, cars, rates, trips and invoices (run from `backend/`, after migrating):
+To try the app without entering records by hand, load fictional companies, guests, cars, rates, duty slips and invoices (run from `backend/`, after migrating):
 
 ```bash
 pipenv run seed-demo
@@ -138,7 +138,7 @@ pipenv run seed-demo
 
 With Docker, use `docker compose exec backend python manage.py seed_demo`.
 
-It is safe to run again: it only adds what is missing and never changes or deletes existing records. Business details are added only if none exist. Demo trips are recognised by the `[demo:…]` tag in their notes, so removing a tag makes the next run add that trip again.
+It is safe to run again: it only adds what is missing and never changes or deletes existing records. Business details are added only if none exist. Demo duty slips are recognised by the `[demo:…]` tag in their notes, so removing a tag makes the next run add that duty slip again.
 
 Lint with `pnpm nx run web:lint` or `pnpm nx run desktop:lint`.
 

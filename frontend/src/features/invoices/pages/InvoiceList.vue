@@ -6,9 +6,9 @@
     <section class="section-card">
       <div class="filters-grid">
         <input
-          v-model="filters.party_name"
+          v-model="filters.guest_name"
           type="text"
-          placeholder="Search party name..."
+          placeholder="Search guest name..."
           class="input"
         >
         <select
@@ -118,8 +118,8 @@
               <p class="slip-id">
                 INV-{{ formatSlipId(invoice.id, invoice.created_at) }}
               </p>
-              <p class="slip-party">
-                {{ invoice.party_name }}
+              <p class="slip-guest">
+                {{ invoice.guest_name }}
               </p>
               <div class="slip-meta-row">
                 <p class="slip-meta">
@@ -128,7 +128,7 @@
                 <StatusBadge :status="invoice.status" />
                 <PaymentStatusBadge :status="invoice.payment_status" />
                 <span
-                  v-if="invoice.invoice_type === 'outstation'"
+                  v-if="invoice.duty_type === 'outstation'"
                   class="outstation-badge"
                 >Outstation</span>
               </div>
@@ -136,10 +136,10 @@
           </div>
           <div class="slip-totals">
             <p class="slip-amount">
-              {{ currencySymbol }}{{ invoice.grand_total }}
+              {{ currencySymbol }}{{ invoice.total }}
             </p>
             <p class="slip-entries">
-              {{ invoice.trips?.length ?? 0 }} line items
+              {{ invoice.duty_slips?.length ?? 0 }} line items
             </p>
           </div>
         </div>
@@ -234,8 +234,8 @@ const { visible: confirmVisible, title: confirmTitle, message: confirmMessage,
 
 async function deleteInvoice(invoice) {
   const ok = await ask({
-    title: `Delete "${invoice.party_name}"`,
-    message: `This will permanently delete invoice ${formatSlipId(invoice.id, invoice.created_at)} and unassign all its trips. This cannot be undone.`,
+    title: `Delete "${invoice.guest_name}"`,
+    message: `This will permanently delete invoice ${formatSlipId(invoice.id, invoice.created_at)} and unassign all its duty slips. This cannot be undone.`,
     confirmLabel: 'Delete',
   })
   if (!ok) return
@@ -328,14 +328,14 @@ async function bulkExportExcel() {
   }
 }
 
-const filters = ref({ party_name: '', company: '', status: '', payment_status: '' })
+const filters = ref({ guest_name: '', company: '', status: '', payment_status: '' })
 
 const isFiltered = computed(() => Object.values(filters.value).some(v => v !== ''))
 
 const filteredInvoices = computed(() =>
   invoices.value.filter(s => {
-    if (filters.value.party_name &&
-        !s.party_name.toLowerCase().includes(filters.value.party_name.toLowerCase())) return false
+    if (filters.value.guest_name &&
+        !s.guest_name.toLowerCase().includes(filters.value.guest_name.toLowerCase())) return false
     if (filters.value.company && s.company !== filters.value.company) return false
     if (filters.value.status && s.status !== filters.value.status) return false
     if (filters.value.payment_status &&
@@ -345,7 +345,7 @@ const filteredInvoices = computed(() =>
 )
 
 function clearFilters() {
-  filters.value = { party_name: '', company: '', status: '', payment_status: '' }
+  filters.value = { guest_name: '', company: '', status: '', payment_status: '' }
 }
 
 const {

@@ -101,7 +101,7 @@
                 INV-{{ formatSlipId(slip.id, slip.created_at) }}
               </p>
               <p class="card-name">
-                {{ slip.party_name }}
+                {{ slip.guest_name }}
               </p>
               <p class="card-meta">
                 {{ slip.company_name }} · {{ slip.created_at?.slice(0, 10) }}
@@ -109,7 +109,7 @@
             </div>
             <div class="card-right">
               <p class="card-amount">
-                {{ currencySymbol }}{{ slip.grand_total }}
+                {{ currencySymbol }}{{ slip.total }}
               </p>
               <PaymentStatusBadge :status="slip.payment_status" />
             </div>
@@ -139,7 +139,7 @@
           :rows="3"
         />
         <p
-          v-else-if="recentTrips.length === 0"
+          v-else-if="recentDutySlips.length === 0"
           class="empty-text"
         >
           No duty slips yet.
@@ -150,26 +150,26 @@
           class="card-list"
         >
           <router-link
-            v-for="trip in recentTrips"
-            :key="trip.id"
-            :to="`/duty-slips/${trip.id}`"
+            v-for="dutySlip in recentDutySlips"
+            :key="dutySlip.id"
+            :to="`/duty-slips/${dutySlip.id}`"
             class="list-card"
           >
             <div>
               <p class="card-name">
-                {{ trip.party_name }}
+                {{ dutySlip.guest_name }}
               </p>
               <p class="card-meta">
-                {{ trip.date }} · {{ trip.car_name }}
+                {{ dutySlip.date }} · {{ dutySlip.car_name }}
               </p>
             </div>
             <div class="card-right">
               <p class="card-amount">
-                {{ currencySymbol }}{{ trip.row_total }}
+                {{ currencySymbol }}{{ dutySlip.amount }}
               </p>
               <p class="card-status">
                 <span
-                  v-if="trip.invoice"
+                  v-if="dutySlip.invoice"
                   class="status--assigned"
                 >assigned</span>
                 <span
@@ -198,13 +198,13 @@ import { formatSlipId } from '../../../shared/utils/formatId'
 import PaymentStatusBadge from '../../invoices/components/PaymentStatusBadge.vue'
 
 const allSlips  = ref([])
-const allTrips  = ref([])
+const allDutySlips  = ref([])
 const bizName   = ref('')
 const loading   = ref(true)
 
 
 const recentSlips  = computed(() => allSlips.value.slice(0, 5))
-const recentTrips  = computed(() => allTrips.value.slice(0, 5))
+const recentDutySlips  = computed(() => allDutySlips.value.slice(0, 5))
 
 const stats = computed(() => {
   const now = new Date()
@@ -215,7 +215,7 @@ const stats = computed(() => {
   })
 
   const monthRevenue = currentMonthSlips
-    .reduce((sum, s) => sum + parseFloat(s.grand_total || 0), 0)
+    .reduce((sum, s) => sum + parseFloat(s.total || 0), 0)
     .toFixed(2)
 
   return {
@@ -229,13 +229,13 @@ const stats = computed(() => {
 
 onMounted(async () => {
   try {
-    const [slipsRes, tripsRes, settingsRes] = await Promise.all([
+    const [slipsRes, dutySlipsRes, settingsRes] = await Promise.all([
       listInvoices(),
       listDutySlips(),
       getSettings(),
     ])
     allSlips.value  = slipsRes.data
-    allTrips.value  = tripsRes.data
+    allDutySlips.value  = dutySlipsRes.data
     bizName.value   = settingsRes.data?.name || ''
   } finally {
     loading.value = false

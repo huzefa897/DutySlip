@@ -11,15 +11,15 @@ class InvoiceEditTests(Base):
     def setUp(self):
         super().setUp()
         self.invoice = Invoice.objects.create(
-            company=self.company, party=self.party, invoice_type="regular"
+            company=self.company, guest=self.guest, duty_type="regular"
         )
-        self.mine = self.make_trip(invoice=self.invoice.id)
-        self.unrelated = self.make_trip()
+        self.mine = self.make_duty_slip(invoice=self.invoice.id)
+        self.unrelated = self.make_duty_slip()
         self.url = f"/api/invoices/{self.invoice.id}/edit/"
 
     def test_adding_a_slip_to_an_invoice_updates_its_total(self):
-        total = Invoice.objects.get(pk=self.invoice.pk).grand_total
-        self.assertEqual(total, self.mine.row_total)
+        total = Invoice.objects.get(pk=self.invoice.pk).total
+        self.assertEqual(total, self.mine.amount)
 
     def test_returns_only_this_invoices_duty_slips(self):
         res = self.client.get(self.url)
@@ -28,7 +28,7 @@ class InvoiceEditTests(Base):
         self.assertEqual(res.data["invoice"]["id"], self.invoice.id)
 
     def test_update_keeps_the_slip_on_the_invoice_and_retotals_it(self):
-        before = Invoice.objects.get(pk=self.invoice.pk).grand_total
+        before = Invoice.objects.get(pk=self.invoice.pk).total
         res = self.client.put(
             f"{self.url}{self.mine.id}/",
             self.payload(invoice=None, parking=25),
@@ -36,7 +36,7 @@ class InvoiceEditTests(Base):
         )
         self.assertEqual(res.status_code, 200, res.data)
         self.assertEqual(res.data["invoice"], self.invoice.id)
-        after = Invoice.objects.get(pk=self.invoice.pk).grand_total
+        after = Invoice.objects.get(pk=self.invoice.pk).total
         self.assertEqual(after - before, Decimal("25"))
 
     def test_slips_outside_the_invoice_cannot_be_changed(self):
@@ -49,7 +49,7 @@ class InvoiceEditTests(Base):
     def test_delete_removes_the_slip_and_retotals(self):
         res = self.client.delete(f"{self.url}{self.mine.id}/")
         self.assertEqual(res.status_code, 204)
-        self.assertEqual(Invoice.objects.get(pk=self.invoice.pk).grand_total, 0)
+        self.assertEqual(Invoice.objects.get(pk=self.invoice.pk).total, 0)
 
     def test_the_slip_is_locked_while_it_is_changed_or_deleted(self):
         url = f"{self.url}{self.mine.id}/"
@@ -67,6 +67,6 @@ class InvoiceEditTests(Base):
 
         one = count()
         for _ in range(3):
-            self.make_trip(invoice=self.invoice.id)
+            self.make_duty_slip(invoice=self.invoice.id)
 
         self.assertEqual(count(), one)

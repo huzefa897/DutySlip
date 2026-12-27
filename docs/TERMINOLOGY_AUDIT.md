@@ -1,5 +1,8 @@
 # Terminology audit and rename plan
 
+**Done.** The renames below have been applied; this is the record of why. It
+describes the code as it was before them.
+
 Audited on the working tree of `fix/data-and-billing-bugs`. Code has since
 moved into packages; see `ARCHITECTURE.md` for current paths.
 Nothing has been renamed.
@@ -60,10 +63,9 @@ Nothing has been renamed.
 5. Database and API renames, one concept at a time.
 6. Rewrite the user guide and readme.
 
-## Open decisions
+## Decisions (final)
 
-1. Screen invoice: show the company under "Billed To" and the guest separately,
-   as the PDF does? Recommended: yes.
-2. Keep the field name `status`, or rename it to `workflow_status`?
-   Recommended: keep; `payment_status` already makes the pair clear.
-3. Rename `invoice_type` to `duty_type`? Recommended: yes.
+1. The screen invoice shows the company under "Billed To" and the guest
+   separately, as the PDF does.
+2. The field stays `status`; it is not renamed to `workflow_status`.
+3. `invoice_type` is renamed to `duty_type`.

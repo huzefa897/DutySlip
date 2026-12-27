@@ -2,7 +2,7 @@ from django.db import models
 
 
 class DutySlip(models.Model):
-    TRIP_TYPE_CHOICES = [
+    DUTY_TYPE_CHOICES = [
         ("regular", "Regular"),
         ("outstation", "Outstation"),
     ]
@@ -10,23 +10,23 @@ class DutySlip(models.Model):
     invoice = models.ForeignKey(
         "api.Invoice",
         on_delete=models.SET_NULL,
-        related_name="trips",
+        related_name="duty_slips",
         null=True,
         blank=True,
     )
     company = models.ForeignKey(
-        "api.Company", on_delete=models.PROTECT, related_name="trips"
+        "api.Company", on_delete=models.PROTECT, related_name="duty_slips"
     )
-    party = models.ForeignKey(
-        "api.Party",
+    guest = models.ForeignKey(
+        "api.Guest",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name="trips",
+        related_name="duty_slips",
     )
-    party_name = models.CharField(max_length=255)
-    trip_type = models.CharField(
-        max_length=20, choices=TRIP_TYPE_CHOICES, default="regular"
+    guest_name = models.CharField(max_length=255)
+    duty_type = models.CharField(
+        max_length=20, choices=DUTY_TYPE_CHOICES, default="regular"
     )
     date = models.DateField()
     car = models.ForeignKey("api.Car", on_delete=models.PROTECT)
@@ -62,10 +62,10 @@ class DutySlip(models.Model):
     driver_bhatta = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     parking = models.DecimalField(max_digits=10, decimal_places=2, default=0)
 
-    # Row total
-    row_total = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    # Amount
+    amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
 
     notes = models.TextField(blank=True, null=True)
 
     def __str__(self):
-        return f"{self.date} - {self.car.name} - {self.party_name} ({self.trip_type})"
+        return f"{self.date} - {self.car.name} - {self.guest_name} ({self.duty_type})"

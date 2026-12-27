@@ -5,33 +5,37 @@ from decimal import Decimal
 
 from api.models import DutySlip
 
-from .rates import get_car_rates, stored_or
+from .rates import resolve_effective_rates, stored_or
 
 KM_THRESHOLD = Decimal("80")
 HR_THRESHOLD = Decimal("8")
 
 
-def compute_trip(trip: DutySlip) -> DutySlip:
-    if trip.trip_type == "outstation":
-        return compute_outstation_trip(trip)
-    return compute_regular_trip(trip)
+def compute_duty_slip(duty_slip: DutySlip) -> DutySlip:
+    if duty_slip.duty_type == "outstation":
+        return compute_outstation_duty_slip(duty_slip)
+    return compute_regular_duty_slip(duty_slip)
 
 
-def compute_regular_trip(trip: DutySlip) -> DutySlip:
-    base_rate, extra_km_rate, extra_hr_rate, _ = get_car_rates(trip)
+def compute_regular_duty_slip(duty_slip: DutySlip) -> DutySlip:
+    base_rate, extra_km_rate, extra_hr_rate, _ = resolve_effective_rates(duty_slip)
     # A slip keeps the rates it was first priced at
-    base_rate = trip.base_rate = stored_or(trip.base_rate, base_rate)
-    extra_km_rate = trip.extra_km_rate = stored_or(trip.extra_km_rate, extra_km_rate)
-    extra_hr_rate = trip.extra_hr_rate = stored_or(trip.extra_hr_rate, extra_hr_rate)
+    base_rate = duty_slip.base_rate = stored_or(duty_slip.base_rate, base_rate)
+    extra_km_rate = duty_slip.extra_km_rate = stored_or(
+        duty_slip.extra_km_rate, extra_km_rate
+    )
+    extra_hr_rate = duty_slip.extra_hr_rate = stored_or(
+        duty_slip.extra_hr_rate, extra_hr_rate
+    )
 
     # KMs
-    total_kms = trip.end_kms - trip.start_kms
+    total_kms = duty_slip.end_kms - duty_slip.start_kms
     extra_kms = max(Decimal("0"), total_kms - KM_THRESHOLD)
     extra_kms_amount = extra_kms * extra_km_rate
 
     # Hours
-    start_dt = datetime.combine(trip.date, trip.start_time)
-    end_dt = datetime.combine(trip.date, trip.end_time)
+    start_dt = datetime.combine(duty_slip.date, duty_slip.start_time)
+    end_dt = datetime.combine(duty_slip.date, duty_slip.end_time)
     if end_dt < start_dt:
         end_dt += timedelta(days=1)
 
@@ -39,49 +43,49 @@ def compute_regular_trip(trip: DutySlip) -> DutySlip:
     extra_hrs = max(Decimal("0"), total_hrs - HR_THRESHOLD)
     extra_hrs_amount = extra_hrs * extra_hr_rate
 
-    row_total = (
+    amount = (
         base_rate
         + extra_kms_amount
         + extra_hrs_amount
-        + trip.driver_bhatta
-        + trip.parking
+        + duty_slip.driver_bhatta
+        + duty_slip.parking
     )
 
-    trip.total_kms = total_kms
-    trip.extra_kms = extra_kms
-    trip.extra_kms_amount = extra_kms_amount
-    trip.extra_hrs = extra_hrs
-    trip.extra_hrs_amount = extra_hrs_amount
-    trip.row_total = row_total
+    duty_slip.total_kms = total_kms
+    duty_slip.extra_kms = extra_kms
+    duty_slip.extra_kms_amount = extra_kms_amount
+    duty_slip.extra_hrs = extra_hrs
+    duty_slip.extra_hrs_amount = extra_hrs_amount
+    duty_slip.amount = amount
 
-    return trip
+    return duty_slip
 
 
-def compute_outstation_trip(trip: DutySlip) -> DutySlip:
-    outstation_rate = trip.outstation_rate or get_car_rates(trip)[3]
+def compute_outstation_duty_slip(duty_slip: DutySlip) -> DutySlip:
+    outstation_rate = duty_slip.outstation_rate or resolve_effective_rates(duty_slip)[3]
 
-    total_kms = trip.end_kms - trip.start_kms
+    total_kms = duty_slip.end_kms - duty_slip.start_kms
     km_cost = total_kms * outstation_rate
 
-    row_total = km_cost + trip.driver_bhatta + trip.parking
+    amount = km_cost + duty_slip.driver_bhatta + duty_slip.parking
 
-    trip.total_kms = total_kms
-    trip.outstation_rate = outstation_rate
-    trip.extra_kms = Decimal("0")
-    trip.extra_kms_amount = Decimal("0")
-    trip.extra_hrs = Decimal("0")
-    trip.extra_hrs_amount = Decimal("0")
-    trip.row_total = row_total
+    duty_slip.total_kms = total_kms
+    duty_slip.outstation_rate = outstation_rate
+    duty_slip.extra_kms = Decimal("0")
+    duty_slip.extra_kms_amount = Decimal("0")
+    duty_slip.extra_hrs = Decimal("0")
+    duty_slip.extra_hrs_amount = Decimal("0")
+    duty_slip.amount = amount
 
-    return trip
+    return duty_slip
 
 
-def display_hours(trip):
-    """Return total trip hours for regular trips; 0 for outstation."""
-    if not trip.start_time or not trip.end_time:
+def display_hours(duty_slip):
+    """Return total duty slip hours for regular duty slips; 0 for outstation."""
+    if not duty_slip.start_time or not duty_slip.end_time:
         return Decimal("0")
-    s = datetime.combine(trip.date, trip.start_time)
-    e = datetime.combine(trip.date, trip.end_time)
+    s = datetime.combine(duty_slip.date, duty_slip.start_time)
+    e = datetime.combine(duty_slip.date, duty_slip.end_time)
     if e < s:
         e += timedelta(days=1)
     return Decimal(str(round((e - s).total_seconds() / 3600, 2)))

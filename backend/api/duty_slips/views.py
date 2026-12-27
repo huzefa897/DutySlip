@@ -7,122 +7,132 @@ from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from api.billing.calculators import compute_trip
+from api.billing.calculators import compute_duty_slip
 from api.common.money import currency_symbol
 from api.models import BusinessSettings, DutySlip
 
-from .excel import build_trips_sheet
+from .excel import build_duty_slips_sheet
 from .serializers import DutySlipSerializer
 from .services import create_duty_slip, delete_duty_slip, update_duty_slip
 
 
 @api_view(["GET", "POST"])
-def trip_list(request):
+def duty_slip_list(request):
     if request.method == "GET":
-        trips = DutySlip.objects.select_related("invoice").order_by("-date")
-        return Response(DutySlipSerializer(trips, many=True).data)
+        duty_slips = DutySlip.objects.select_related("invoice").order_by("-date")
+        return Response(DutySlipSerializer(duty_slips, many=True).data)
 
     serializer = DutySlipSerializer(data=request.data)
     if serializer.is_valid():
-        trip = create_duty_slip(serializer)
-        return Response(DutySlipSerializer(trip).data, status=status.HTTP_201_CREATED)
+        duty_slip = create_duty_slip(serializer)
+        return Response(
+            DutySlipSerializer(duty_slip).data, status=status.HTTP_201_CREATED
+        )
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 @api_view(["GET", "PUT", "DELETE"])
-def trip_detail(request, pk):
+def duty_slip_detail(request, pk):
     try:
-        trip = DutySlip.objects.get(pk=pk)
+        duty_slip = DutySlip.objects.get(pk=pk)
     except DutySlip.DoesNotExist:
-        return Response({"error": "Trip not found"}, status=status.HTTP_404_NOT_FOUND)
+        return Response(
+            {"error": "Duty slip not found"}, status=status.HTTP_404_NOT_FOUND
+        )
 
     if request.method == "GET":
-        return Response(DutySlipSerializer(trip).data)
+        return Response(DutySlipSerializer(duty_slip).data)
 
     if request.method == "PUT":
-        return update_response(trip, request.data)
+        return update_response(duty_slip, request.data)
 
     if request.method == "DELETE":
-        return delete_response(trip)
+        return delete_response(duty_slip)
 
 
-def update_response(trip, data):
-    serializer = DutySlipSerializer(trip, data=data)
+def update_response(duty_slip, data):
+    serializer = DutySlipSerializer(duty_slip, data=data)
     if not serializer.is_valid():
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
     return Response(DutySlipSerializer(update_duty_slip(serializer)).data)
 
 
-def delete_response(trip):
-    delete_duty_slip(trip)
+def delete_response(duty_slip):
+    delete_duty_slip(duty_slip)
     return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 @api_view(["POST"])
-def duplicate_trip(request, pk):
+def duplicate_duty_slip(request, pk):
     try:
-        trip = DutySlip.objects.get(pk=pk)
+        duty_slip = DutySlip.objects.get(pk=pk)
     except DutySlip.DoesNotExist:
-        return Response({"error": "Trip not found"}, status=status.HTTP_404_NOT_FOUND)
+        return Response(
+            {"error": "Duty slip not found"}, status=status.HTTP_404_NOT_FOUND
+        )
 
-    new_trip = DutySlip.objects.create(
+    new_duty_slip = DutySlip.objects.create(
         invoice=None,
-        company=trip.company,
-        party=trip.party,
-        party_name=trip.party_name,
-        trip_type=trip.trip_type,
-        date=trip.date,
-        car=trip.car,
-        start_kms=trip.start_kms,
-        end_kms=trip.end_kms,
-        start_time=trip.start_time,
-        end_time=trip.end_time,
-        driver_bhatta=trip.driver_bhatta,
-        parking=trip.parking,
-        notes=trip.notes,
+        company=duty_slip.company,
+        guest=duty_slip.guest,
+        guest_name=duty_slip.guest_name,
+        duty_type=duty_slip.duty_type,
+        date=duty_slip.date,
+        car=duty_slip.car,
+        start_kms=duty_slip.start_kms,
+        end_kms=duty_slip.end_kms,
+        start_time=duty_slip.start_time,
+        end_time=duty_slip.end_time,
+        driver_bhatta=duty_slip.driver_bhatta,
+        parking=duty_slip.parking,
+        notes=duty_slip.notes,
     )
-    new_trip = compute_trip(new_trip)
-    new_trip.save()
-    return Response(DutySlipSerializer(new_trip).data, status=status.HTTP_201_CREATED)
+    new_duty_slip = compute_duty_slip(new_duty_slip)
+    new_duty_slip.save()
+    return Response(
+        DutySlipSerializer(new_duty_slip).data, status=status.HTTP_201_CREATED
+    )
 
 
 @api_view(["GET"])
-def download_trips_excel(request):
+def download_duty_slips_excel(request):
     qs = DutySlip.objects.select_related("car", "company", "invoice")
     ids = request.query_params.get("ids", "")
     if ids:
         id_list = [int(value) for value in ids.split(",") if value.strip().isdigit()]
         qs = qs.filter(id__in=id_list)
     else:
-        party_name = request.query_params.get("party_name", "").strip()
+        guest_name = request.query_params.get("guest_name", "").strip()
         company = request.query_params.get("company", "").strip()
         car = request.query_params.get("car", "").strip()
-        trip_type = request.query_params.get("trip_type", "").strip()
+        duty_type = request.query_params.get("duty_type", "").strip()
         date_from = request.query_params.get("date_from", "").strip()
         date_to = request.query_params.get("date_to", "").strip()
 
-        if party_name:
-            qs = qs.filter(party_name__icontains=party_name)
+        if guest_name:
+            qs = qs.filter(guest_name__icontains=guest_name)
         if company:
             qs = qs.filter(company_id=company)
         if car:
             qs = qs.filter(car_id=car)
-        if trip_type:
-            qs = qs.filter(trip_type=trip_type)
+        if duty_type:
+            qs = qs.filter(duty_type=duty_type)
         if date_from:
             qs = qs.filter(date__gte=date_from)
         if date_to:
             qs = qs.filter(date__lte=date_to)
 
-    trips = list(qs.order_by("-date", "-id"))
+    duty_slips = list(qs.order_by("-date", "-id"))
     biz = BusinessSettings.objects.first()
     currency = currency_symbol(biz)
     report_date = datetime.date.today().strftime("%d/%m/%Y")
 
     wb = Workbook()
     ws = wb.active
-    ws.title = "Trips"
-    build_trips_sheet(ws, trips, biz, currency, "Trips Report", report_date)
+    ws.title = "Duty Slips"
+    build_duty_slips_sheet(
+        ws, duty_slips, biz, currency, "Duty Slips Report", report_date
+    )
 
     buf = BytesIO()
     wb.save(buf)
@@ -133,6 +143,6 @@ def download_trips_excel(request):
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
     response["Content-Disposition"] = (
-        f'attachment; filename="trips-export-{today}.xlsx"'
+        f'attachment; filename="duty_slips-export-{today}.xlsx"'
     )
     return response

@@ -11,10 +11,10 @@ vi.mock('../src/shared/api/client', () => ({
   default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }))
 
-const full = { ...invoice, company_name: 'Acme', status: 'draft', payment_status: 'unpaid', trips: [slip(1)] }
+const full = { ...invoice, company_name: 'Acme', status: 'draft', payment_status: 'unpaid', duty_slips: [slip(1)] }
 const DATA = {
-  '/trips/': [slip(1)],
-  '/trips/1/': slip(1),
+  '/duty-slips/': [slip(1)],
+  '/duty-slips/1/': slip(1),
   '/cars/': [{ id: 3, name: 'Camry', base_rate: '1', extra_km_rate: '1', extra_hr_rate: '1', outstation_rate: '1' }],
   '/companies/': [{ id: 2, name: 'Acme', abn: '1' }],
   '/invoices/': [full],
@@ -25,15 +25,15 @@ const DATA = {
 
 // path in the app, then the requests it makes
 const PAGES = {
-  '/': ['/invoices/', '/settings/', '/trips/'],
-  '/duty-slips': ['/cars/', '/companies/', '/settings/', '/trips/'],
+  '/': ['/invoices/', '/settings/', '/duty-slips/'],
+  '/duty-slips': ['/cars/', '/companies/', '/settings/', '/duty-slips/'],
   '/duty-slips/create': ['/cars/', '/companies/', '/invoices/', '/settings/'],
-  '/duty-slips/print': ['/settings/', '/trips/'],
-  '/duty-slips/1': ['/settings/', '/trips/1/'],
+  '/duty-slips/print': ['/settings/', '/duty-slips/'],
+  '/duty-slips/1': ['/settings/', '/duty-slips/1/'],
   '/invoices': ['/companies/', '/invoices/', '/settings/'],
   '/invoices/create': ['/companies/', '/settings/'],
   '/invoices/4/edit': ['/invoices/4/edit/', '/settings/'],
-  '/invoices/4': ['/invoices/4/', '/settings/', '/trips/'],
+  '/invoices/4': ['/invoices/4/', '/settings/', '/duty-slips/'],
   '/cars': ['/cars/', '/settings/'],
   '/settings': ['/settings/'],
   '/settings/backup': ['/settings/'],
@@ -66,6 +66,6 @@ describe('every page loads', () => {
     await flushPromises()
 
     expect(problems).toEqual([])
-    expect([...new Set(client.get.mock.calls.map(([url]) => url))].sort()).toEqual(expected)
+    expect([...new Set(client.get.mock.calls.map(([url]) => url))].sort()).toEqual([...expected].sort())
   })
 })

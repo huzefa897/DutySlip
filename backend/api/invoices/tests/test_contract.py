@@ -7,14 +7,14 @@ FIELDS = {
     "id",
     "company",
     "company_name",
-    "party",
-    "party_name",
-    "invoice_type",
+    "guest",
+    "guest_name",
+    "duty_type",
     "status",
     "payment_status",
-    "grand_total",
+    "total",
     "created_at",
-    "trips",
+    "duty_slips",
 }
 
 
@@ -22,17 +22,17 @@ class InvoiceContractTests(Base):
     def test_create_list_detail_and_status_changes(self):
         created = self.client.post(
             "/api/invoices/",
-            {"company": self.company.id, "party": self.party.id},
+            {"company": self.company.id, "guest": self.guest.id},
             format="json",
         )
         self.assertEqual(created.status_code, 201)
         self.assertEqual(set(created.data), FIELDS)
-        self.assertEqual(created.data["party_name"], "Guest")
+        self.assertEqual(created.data["guest_name"], "Guest")
         url = f"/api/invoices/{created.data['id']}/"
         self.assertEqual(set(self.client.get("/api/invoices/").data[0]), FIELDS)
         self.assertEqual(set(self.client.get(url).data), FIELDS)
         self.assertEqual(
-            set(self.client.get(url + "edit/").data["invoice"]), FIELDS - {"trips"}
+            set(self.client.get(url + "edit/").data["invoice"]), FIELDS - {"duty_slips"}
         )
 
         paid = self.client.patch(

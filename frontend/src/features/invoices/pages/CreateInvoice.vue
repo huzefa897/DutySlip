@@ -23,43 +23,43 @@
           />
         </div>
 
-        <!-- Party Name -->
+        <!-- Guest Name -->
         <div class="field">
-          <label class="label">Party Name</label>
+          <label class="label">Guest Name</label>
           <AutocompleteInput
-            v-model="selectedPartyName"
-            :suggestions="partySuggestions"
+            v-model="selectedGuestName"
+            :suggestions="guestSuggestions"
             :readonly="!form.company"
             :allow-add="!!form.company"
-            :placeholder="form.company ? 'Search or add party name...' : 'Select company first...'"
+            :placeholder="form.company ? 'Search or add guest name...' : 'Select company first...'"
             required
-            @add="addParty"
+            @add="addGuest"
           />
           <p
-            v-if="form.company && partyOptions.length === 0 && !selectedPartyName"
+            v-if="form.company && guestOptions.length === 0 && !selectedGuestName"
             class="upload-hint"
           >
-            No parties yet — type a name and click "+ Add" to create one.
+            No guests yet — type a name and click "+ Add" to create one.
           </p>
         </div>
 
-        <!-- Invoice Type -->
+        <!-- Duty Type -->
         <div class="field">
-          <label class="label">Invoice Type</label>
+          <label class="label">Duty Type</label>
           <div class="toggle-group">
             <button
               type="button"
               class="toggle-btn"
-              :class="{ 'toggle-btn--regular': form.invoice_type === 'regular' }"
-              @click="form.invoice_type = 'regular'"
+              :class="{ 'toggle-btn--regular': form.duty_type === 'regular' }"
+              @click="form.duty_type = 'regular'"
             >
               Regular
             </button>
             <button
               type="button"
               class="toggle-btn"
-              :class="{ 'toggle-btn--outstation': form.invoice_type === 'outstation' }"
-              @click="form.invoice_type = 'outstation'"
+              :class="{ 'toggle-btn--outstation': form.duty_type === 'outstation' }"
+              @click="form.duty_type = 'outstation'"
             >
               Outstation
             </button>
@@ -76,7 +76,7 @@
         <div class="actions">
           <button
             type="submit"
-            :disabled="submitting || !form.company || !form.party"
+            :disabled="submitting || !form.company || !form.guest"
             class="btn-primary"
           >
             {{ submitting ? 'Creating...' : 'Create Invoice' }}
@@ -105,52 +105,52 @@ import AutocompleteInput from '../../../shared/components/AutoCompleteInput.vue'
 const router = useRouter()
 
 const companies = ref([])
-const partyOptions = ref([])
+const guestOptions = ref([])
 const selectedCompanyName = ref('')
-const selectedPartyName = ref('')
+const selectedGuestName = ref('')
 const submitting = ref(false)
 const error = ref('')
 
 const form = ref({
   company: '',
-  party: '',
-  invoice_type: 'regular',
+  guest: '',
+  duty_type: 'regular',
 })
 
 const companySuggestions = computed(() => companies.value.map(c => c.name))
-const partySuggestions = computed(() => partyOptions.value.map(p => p.name))
+const guestSuggestions = computed(() => guestOptions.value.map(p => p.name))
 
 watch(selectedCompanyName, (name) => {
   const found = companies.value.find(c => c.name === name)
   form.value.company = found?.id || ''
-  selectedPartyName.value = ''
-  form.value.party = ''
-  partyOptions.value = []
-  if (found) fetchParties(found.id)
+  selectedGuestName.value = ''
+  form.value.guest = ''
+  guestOptions.value = []
+  if (found) fetchGuests(found.id)
 })
 
-watch(selectedPartyName, (name) => {
-  const found = partyOptions.value.find(p => p.name === name)
-  form.value.party = found?.id || ''
+watch(selectedGuestName, (name) => {
+  const found = guestOptions.value.find(p => p.name === name)
+  form.value.guest = found?.id || ''
 })
 
-async function fetchParties(companyId) {
+async function fetchGuests(companyId) {
   try {
     const res = await listInvoiceGuests(companyId)
-    partyOptions.value = res.data
+    guestOptions.value = res.data
   } catch {
-    partyOptions.value = []
+    guestOptions.value = []
   }
 }
 
-async function addParty(name) {
+async function addGuest(name) {
   try {
     const res = await createInvoiceGuest(form.value.company, { name })
-    partyOptions.value = [...partyOptions.value, res.data].sort((a, b) => a.name.localeCompare(b.name))
-    selectedPartyName.value = res.data.name
-    form.value.party = res.data.id
+    guestOptions.value = [...guestOptions.value, res.data].sort((a, b) => a.name.localeCompare(b.name))
+    selectedGuestName.value = res.data.name
+    form.value.guest = res.data.id
   } catch {
-    notify('Failed to add party.', 'error')
+    notify('Failed to add guest.', 'error')
   }
 }
 
@@ -160,8 +160,8 @@ async function submit() {
   try {
     const res = await createInvoice({
       company: form.value.company,
-      party: form.value.party,
-      invoice_type: form.value.invoice_type,
+      guest: form.value.guest,
+      duty_type: form.value.duty_type,
     })
     router.push(`/invoices/${res.data.id}`)
     notify('Invoice created.')

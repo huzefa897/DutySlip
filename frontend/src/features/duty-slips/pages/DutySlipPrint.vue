@@ -1,11 +1,11 @@
 <template>
   <div class="page slip-preview">
     <ActionBar
-      v-if="trips.length"
+      v-if="dutySlips.length"
       docked
     >
       <p class="action-bar__note">
-        {{ trips.length }} slips on {{ pages.length }} A4 pages. Choose "Save as PDF" in the print window for a file.
+        {{ dutySlips.length }} slips on {{ pages.length }} A4 pages. Choose "Save as PDF" in the print window for a file.
       </p>
       <button
         type="button"
@@ -23,7 +23,7 @@
     />
 
     <p
-      v-else-if="!trips.length"
+      v-else-if="!dutySlips.length"
       class="empty-text"
     >
       No duty slips to print. Select some on the Duty Slips page.
@@ -35,9 +35,9 @@
       class="slip-pair"
     >
       <DutySlipSheet
-        v-for="trip in pair"
-        :key="trip.id"
-        :trip="trip"
+        v-for="dutySlip in pair"
+        :key="dutySlip.id"
+        :duty-slip="dutySlip"
         :business="business"
       />
     </section>
@@ -56,13 +56,13 @@ import { useSlipPrintPage } from '../composables/useSlipPrintPage'
 
 useSlipPrintPage()
 const route = useRoute()
-const trips = ref([])
+const dutySlips = ref([])
 const business = ref({})
 const loading = ref(true)
 
 // Two slips to a page
 const pages = computed(() =>
-  Array.from({ length: Math.ceil(trips.value.length / 2) }, (_, i) => trips.value.slice(i * 2, i * 2 + 2))
+  Array.from({ length: Math.ceil(dutySlips.value.length / 2) }, (_, i) => dutySlips.value.slice(i * 2, i * 2 + 2))
 )
 
 function print() {
@@ -72,15 +72,15 @@ function print() {
 onMounted(async () => {
   const ids = String(route.query.ids || '').split(',').map(Number).filter(Boolean)
   try {
-    const [tripsRes, settingsRes] = await Promise.all([
+    const [dutySlipsRes, settingsRes] = await Promise.all([
       listDutySlips(),
       getSettings(),
     ])
-    const byId = new Map(tripsRes.data.map(t => [t.id, t]))
-    trips.value = ids.map(id => byId.get(id)).filter(Boolean)
+    const byId = new Map(dutySlipsRes.data.map(t => [t.id, t]))
+    dutySlips.value = ids.map(id => byId.get(id)).filter(Boolean)
     business.value = settingsRes.data || {}
   } catch {
-    trips.value = []
+    dutySlips.value = []
   } finally {
     loading.value = false
   }

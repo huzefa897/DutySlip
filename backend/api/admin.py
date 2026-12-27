@@ -5,8 +5,8 @@ from .models import (
     Invoice,
     DutySlip,
     BusinessSettings,
-    CompanyCarRate,
-    Party,
+    CompanyRate,
+    Guest,
 )
 
 admin.site.register(Company)
@@ -14,5 +14,5 @@ admin.site.register(Car)
 admin.site.register(Invoice)
 admin.site.register(DutySlip)
 admin.site.register(BusinessSettings)
-admin.site.register(CompanyCarRate)
-admin.site.register(Party)
+admin.site.register(CompanyRate)
+admin.site.register(Guest)

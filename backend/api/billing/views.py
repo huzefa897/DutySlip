@@ -2,13 +2,13 @@ from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from api.models import Company, CompanyCarRate
+from api.models import Company, CompanyRate
 
-from .serializers import CompanyCarRateSerializer
+from .serializers import CompanyRateSerializer
 
 
 @api_view(["GET", "POST"])
-def company_car_rates(request, company_id):
+def company_rates(request, company_id):
     try:
         company = Company.objects.get(pk=company_id)
     except Company.DoesNotExist:
@@ -17,8 +17,8 @@ def company_car_rates(request, company_id):
         )
 
     if request.method == "GET":
-        rates = CompanyCarRate.objects.filter(company=company)
-        return Response(CompanyCarRateSerializer(rates, many=True).data)
+        rates = CompanyRate.objects.filter(company=company)
+        return Response(CompanyRateSerializer(rates, many=True).data)
 
     car_id = request.data.get("car")
 
@@ -32,7 +32,7 @@ def company_car_rates(request, company_id):
         "outstation_rate": clean(request.data.get("outstation_rate")),
     }
 
-    rate, created = CompanyCarRate.objects.get_or_create(
+    rate, created = CompanyRate.objects.get_or_create(
         company=company, car_id=car_id, defaults=defaults
     )
 
@@ -42,7 +42,7 @@ def company_car_rates(request, company_id):
         rate.save()
 
     return Response(
-        CompanyCarRateSerializer(rate).data,
+        CompanyRateSerializer(rate).data,
         status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
     )
 
@@ -50,8 +50,8 @@ def company_car_rates(request, company_id):
 @api_view(["DELETE"])
 def delete_company_car_rate(request, company_id, car_id):
     try:
-        rate = CompanyCarRate.objects.get(company_id=company_id, car_id=car_id)
+        rate = CompanyRate.objects.get(company_id=company_id, car_id=car_id)
         rate.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
-    except CompanyCarRate.DoesNotExist:
+    except CompanyRate.DoesNotExist:
         return Response({"error": "Rate not found"}, status=status.HTTP_404_NOT_FOUND)

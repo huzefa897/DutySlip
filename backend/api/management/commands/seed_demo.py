@@ -9,12 +9,12 @@ from api.models import (
     BusinessSettings,
     Car,
     Company,
-    CompanyCarRate,
+    CompanyRate,
     DutySlip,
     Invoice,
-    Party,
+    Guest,
 )
-from api.billing.calculators import compute_trip
+from api.billing.calculators import compute_duty_slip
 from api.duty_slips.services import compute_invoice_total
 
 # Everything here is made up.
@@ -46,7 +46,7 @@ RATES = {
     ("globex", "suv"): {"outstation_rate": "3.25"},
 }
 
-PARTIES = {
+GUESTS = {
     "acme": ["Alex Sample", "Jordan Placeholder"],
     "globex": ["Sam Example"],
     "initech": ["Casey Testcase"],
@@ -61,8 +61,8 @@ def _outstation(days_ago, car, km, bhatta="0", parking="0"):
     return ("outstation", days_ago, car, km, None, None, bhatta, parking)
 
 
-# (company, party, invoice or None, trips). An invoice is (status, payment_status)
-# and each company, party and trip type has at most one. Each trip has a unique
+# (company, guest, invoice or None, duty slips). An invoice is (status, payment_status)
+# and each company, guest and duty type has at most one. Each duty slip has a unique
 # key, stored in its notes so that later runs can recognise it.
 BOOKINGS = [
     (
@@ -131,11 +131,11 @@ class Command(BaseCommand):
             key: self._get_or_create(Company, {"abn": abn}, {"name": name})
             for key, (abn, name) in COMPANIES.items()
         }
-        parties = {
+        guests = {
             (key, name): self._get_or_create(
-                Party, {"company": companies[key], "name": name}
+                Guest, {"company": companies[key], "name": name}
             )
-            for key, names in PARTIES.items()
+            for key, names in GUESTS.items()
             for name in names
         }
         cars = {}
@@ -150,14 +150,14 @@ class Command(BaseCommand):
                 self.created += 1
         for (company, car), overrides in RATES.items():
             self._get_or_create(
-                CompanyCarRate,
+                CompanyRate,
                 {"company": companies[company], "car": cars[car]},
                 {field: Decimal(value) for field, value in overrides.items()},
             )
 
-        for company, party, invoice, trips in BOOKINGS:
+        for company, guest, invoice, duty_slips in BOOKINGS:
             self._book(
-                companies[company], parties[company, party], cars, invoice, trips
+                companies[company], guests[company, guest], cars, invoice, duty_slips
             )
 
         self.stdout.write(
@@ -169,24 +169,24 @@ class Command(BaseCommand):
         self.created += created
         return obj
 
-    def _book(self, company, party, cars, invoice_spec, trips):
+    def _book(self, company, guest, cars, invoice_spec, duty_slips):
         missing = {
             key: spec
-            for key, spec in trips.items()
+            for key, spec in duty_slips.items()
             if not DutySlip.objects.filter(notes__contains=f"[demo:{key}]").exists()
         }
 
-        # Only invoice a complete, new set of trips, so an existing invoice and
+        # Only invoice a complete, new set of duty slips, so an existing invoice and
         # its total are left alone.
         invoice = None
-        if invoice_spec and len(missing) == len(trips):
-            trip_type = next(iter(trips.values()))[0]
-            lookup = {"company": company, "party": party, "invoice_type": trip_type}
+        if invoice_spec and len(missing) == len(duty_slips):
+            duty_type = next(iter(duty_slips.values()))[0]
+            lookup = {"company": company, "guest": guest, "duty_type": duty_type}
             if not Invoice.objects.filter(**lookup).exists():
                 status, payment_status = invoice_spec
                 invoice = Invoice.objects.create(
                     **lookup,
-                    party_name=party.name,
+                    guest_name=guest.name,
                     status=status,
                     payment_status=payment_status,
                 )
@@ -194,14 +194,14 @@ class Command(BaseCommand):
 
         today = timezone.localdate()
         for key, spec in missing.items():
-            trip_type, days_ago, car, km, start, end, bhatta, parking = spec
-            compute_trip(
+            duty_type, days_ago, car, km, start, end, bhatta, parking = spec
+            compute_duty_slip(
                 DutySlip(
                     invoice=invoice,
                     company=company,
-                    party=party,
-                    party_name=party.name,
-                    trip_type=trip_type,
+                    guest=guest,
+                    guest_name=guest.name,
+                    duty_type=duty_type,
                     date=today - timedelta(days=days_ago),
                     car=cars[car],
                     start_kms=Decimal(km[0]),
@@ -210,7 +210,7 @@ class Command(BaseCommand):
                     end_time=end,
                     driver_bhatta=Decimal(bhatta),
                     parking=Decimal(parking),
-                    notes=f"Sample trip [demo:{key}]",
+                    notes=f"Sample duty slip [demo:{key}]",
                 )
             ).save()
             self.created += 1

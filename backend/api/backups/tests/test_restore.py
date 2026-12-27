@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from unittest import mock
 
 from api.common.testing import PNG_LOGO, Base
-from api.models import BusinessSettings, Company, DutySlip, Invoice, Party
+from api.models import BusinessSettings, Company, DutySlip, Invoice, Guest
 
 
 class BackupTests(Base):
@@ -21,12 +21,12 @@ class BackupTests(Base):
             github_repo="backups",
         )
         self.invoice = Invoice.objects.create(
-            company=self.company, party=self.party, party_name="Guest"
+            company=self.company, guest=self.guest, guest_name="Guest"
         )
         Invoice.objects.filter(pk=self.invoice.pk).update(
             created_at=datetime(2024, 3, 1, tzinfo=timezone.utc)
         )
-        self.make_trip(invoice=self.invoice.id)
+        self.make_duty_slip(invoice=self.invoice.id)
 
     def backup(self):
         with mock.patch("api.backups.views.push_to_github"):
@@ -39,14 +39,14 @@ class BackupTests(Base):
         data = self.backup()
         res = self.restore(data)
         self.assertEqual(res.status_code, 200, res.data)
-        self.assertEqual(DutySlip.objects.get().party.name, "Guest")
+        self.assertEqual(DutySlip.objects.get().guest.name, "Guest")
         self.assertEqual(Invoice.objects.get().created_at.year, 2024)
         biz = BusinessSettings.objects.get()
         self.assertEqual(biz.github_token, "secret-token")
         self.assertEqual(biz.logo, PNG_LOGO)
         # New records must not collide with restored IDs
         Company.objects.create(name="C", abn="3")
-        self.make_trip()
+        self.make_duty_slip()
 
     def test_restore_brings_back_the_logo(self):
         data = self.backup()
@@ -71,40 +71,20 @@ class BackupTests(Base):
             self.assertEqual(self.restore(data).status_code, 200)
             self.assertEqual(BusinessSettings.objects.get().logo, PNG_LOGO, logo)
 
-    def test_old_backup_without_parties(self):
-        data = self.backup()
-        del data["parties"]
-        for row in data["trips"]:
-            for field in ("base_rate", "extra_km_rate", "extra_hr_rate"):
-                del row[field]
-        res = self.restore(data)
-        self.assertEqual(res.status_code, 200, res.data)
-        self.assertEqual(DutySlip.objects.get().party.name, "Guest")
-        self.assertEqual(Invoice.objects.get().party.name, "Guest")
-        self.assertEqual(DutySlip.objects.get().base_rate, 100)
-
     def test_old_backup_does_not_bring_back_an_old_token(self):
         data = self.backup()
         data["business_settings"][0]["github_token"] = "revoked-token"
         self.assertEqual(self.restore(data).status_code, 200)
         self.assertEqual(BusinessSettings.objects.get().github_token, "secret-token")
 
-    def test_old_backup_with_a_blank_name_keeps_the_party(self):
-        self.make_trip()
-        data = self.backup()
-        del data["parties"]
-        data["trips"][0]["party_name"] = ""
-        self.assertEqual(self.restore(data).status_code, 200)
-        self.assertTrue(DutySlip.objects.filter(party__name="Guest").exists())
-
     def test_failed_restore_changes_nothing(self):
         data = self.backup()
-        data["trips"][0]["car_id"] = 999999
-        data["trips"][0]["no_such_field"] = 1
+        data["duty_slips"][0]["car_id"] = 999999
+        data["duty_slips"][0]["no_such_field"] = 1
         res = self.restore(data)
         self.assertEqual(res.status_code, 400)
         self.assertEqual(DutySlip.objects.count(), 1)
-        self.assertEqual(Party.objects.count(), 1)
+        self.assertEqual(Guest.objects.count(), 1)
 
     def test_token_is_never_returned(self):
         self.assertNotIn("secret-token", str(self.backup()))

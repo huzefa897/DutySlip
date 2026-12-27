@@ -1,8 +1,7 @@
 # DutySlip domain glossary
 
 The authoritative vocabulary: one name per concept on screen, in code, in the
-API and in the database. The code has not been renamed yet; see
-`TERMINOLOGY_AUDIT.md`.
+API and in the database. Terms are final and the code follows them.
 
 ## Terms
 
@@ -33,6 +32,8 @@ API and in the database. The code has not been renamed yet; see
 - A duty slip is one journey; an invoice groups duty slips.
 - A guest travels; a company pays. "Billed To" is a valid label only for the company.
 - "trip" is fine in ordinary prose about a journey, never as the name of the record.
+- Invoice workflow status is the field `status`; payment is `payment_status`.
+- An invoice and its duty slips share one Duty Type, named `duty_type` on both.
 - Intermediate values keep specific names (`base_rate`, `extra_kms_amount`).
 
 ## Naming

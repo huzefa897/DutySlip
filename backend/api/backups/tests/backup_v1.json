@@ -1,0 +1,11 @@
+{
+  "version": "1.0",
+  "exported_at": "2026-12-27T00:00:00",
+  "companies": [{"id": 11, "name": "Acme", "abn": "111"}],
+  "parties": [{"id": 17, "company_id": 11, "name": "Ann"}],
+  "cars": [{"id": 13, "name": "Camry", "base_rate": "100.00", "extra_km_rate": "2.00", "extra_hr_rate": "3.00", "outstation_rate": "5.00"}],
+  "company_car_rates": [{"id": 19, "company_id": 11, "car_id": 13, "base_rate": "90.00", "extra_km_rate": null, "extra_hr_rate": null, "outstation_rate": null}],
+  "invoices": [{"id": 23, "company_id": 11, "party_id": 17, "party_name": "Ann", "created_at": "2024-03-01T00:00:00Z", "grand_total": "130.00", "status": "finalised", "payment_status": "paid", "invoice_type": "regular"}],
+  "trips": [{"id": 29, "invoice_id": 23, "company_id": 11, "party_id": 17, "party_name": "Ann", "trip_type": "regular", "date": "2024-02-28", "car_id": 13, "start_kms": "0.00", "end_kms": "90.00", "total_kms": "90.00", "extra_kms": "10.00", "extra_kms_amount": "20.00", "start_time": "09:00:00", "end_time": "18:00:00", "extra_hrs": "1.00", "extra_hrs_amount": "3.00", "base_rate": "100.00", "extra_km_rate": "2.00", "extra_hr_rate": "3.00", "outstation_rate": "0.00", "driver_bhatta": "5.00", "parking": "2.00", "row_total": "130.00", "notes": "old"}],
+  "business_settings": [{"id": 1, "name": "Biz", "abn": "9", "address": "x", "phone": "1", "email": "a@b.co", "logo": null, "currency": "INR", "github_username": "", "github_repo": ""}]
+}

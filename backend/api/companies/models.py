@@ -9,9 +9,9 @@ class Company(models.Model):
         return f"{self.name} (ABN: {self.abn})"
 
 
-class Party(models.Model):
+class Guest(models.Model):
     company = models.ForeignKey(
-        Company, on_delete=models.CASCADE, related_name="parties"
+        Company, on_delete=models.CASCADE, related_name="guests"
     )
     name = models.CharField(max_length=255)
 

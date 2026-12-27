@@ -38,25 +38,27 @@ class InvoiceErrorTests(Base):
         )
 
     def test_assign_rejects_the_other_duty_type(self):
-        duty_slip = self.make_trip(trip_type="outstation")
+        duty_slip = self.make_duty_slip(duty_type="outstation")
         response = self.client.post(
             f"/api/invoices/{self.invoice.id}/assign/",
-            {"trip_ids": [duty_slip.id]},
+            {"duty_slip_ids": [duty_slip.id]},
             format="json",
         )
-        self.assert_error(response, 400, "Selected trips must match the invoice type.")
+        self.assert_error(
+            response, 400, "Selected duty slips must match the invoice duty type."
+        )
 
     def test_assign_will_not_take_from_a_finalised_invoice(self):
-        duty_slip = self.make_trip(invoice=self.invoice.id)
+        duty_slip = self.make_duty_slip(invoice=self.invoice.id)
         Invoice.objects.filter(pk=self.invoice.pk).update(status="finalised")
         other = Invoice.objects.create(company=self.company)
         response = self.client.post(
             f"/api/invoices/{other.id}/assign/",
-            {"trip_ids": [duty_slip.id]},
+            {"duty_slip_ids": [duty_slip.id]},
             format="json",
         )
         self.assert_error(
-            response, 400, "A selected trip is already on a finalised invoice."
+            response, 400, "A selected duty slip is already on a finalised invoice."
         )
 
     def test_bulk_exports_with_nothing_to_export(self):

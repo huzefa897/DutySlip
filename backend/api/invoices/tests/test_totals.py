@@ -12,24 +12,24 @@ class RetotalTests(Base):
     def setUp(self):
         super().setUp()
         self.invoice = Invoice.objects.create(company=self.company)
-        self.first = self.make_trip(invoice=self.invoice.id)
-        self.second = self.make_trip(invoice=self.invoice.id, parking=10)
+        self.first = self.make_duty_slip(invoice=self.invoice.id)
+        self.second = self.make_duty_slip(invoice=self.invoice.id, parking=10)
 
     def total(self):
-        return Invoice.objects.get(pk=self.invoice.pk).grand_total
+        return Invoice.objects.get(pk=self.invoice.pk).total
 
     def test_total_is_the_sum_of_the_duty_slips(self):
-        self.assertEqual(self.total(), self.first.row_total + self.second.row_total)
+        self.assertEqual(self.total(), self.first.amount + self.second.amount)
 
     def test_removing_a_duty_slip_retotals(self):
         url = f"/api/invoices/{self.invoice.id}/remove/{self.second.id}/"
         self.assertEqual(self.client.post(url).status_code, 200)
-        self.assertEqual(self.total(), self.first.row_total)
+        self.assertEqual(self.total(), self.first.amount)
 
     def test_deleting_a_duty_slip_retotals(self):
-        response = self.client.delete(f"/api/trips/{self.second.id}/")
+        response = self.client.delete(f"/api/duty-slips/{self.second.id}/")
         self.assertEqual(response.status_code, 204)
-        self.assertEqual(self.total(), self.first.row_total)
+        self.assertEqual(self.total(), self.first.amount)
 
 
 class ConcurrentTotalTests(TransactionTestCase):
@@ -47,7 +47,7 @@ class ConcurrentTotalTests(TransactionTestCase):
                 date="2025-06-01",
                 start_kms=0,
                 end_kms=1,
-                row_total=100,
+                amount=100,
             )
             for _ in range(2)
         )
@@ -56,7 +56,7 @@ class ConcurrentTotalTests(TransactionTestCase):
         def change(slip, amount, wait):
             try:
                 with transaction.atomic():
-                    DutySlip.objects.filter(pk=slip.pk).update(row_total=amount)
+                    DutySlip.objects.filter(pk=slip.pk).update(amount=amount)
                     compute_invoice_total(Invoice.objects.get(pk=invoice.pk))
                     if wait:
                         totalled.set()
@@ -75,4 +75,4 @@ class ConcurrentTotalTests(TransactionTestCase):
         two.join(5)
 
         invoice.refresh_from_db()
-        self.assertEqual(invoice.grand_total, 230)
+        self.assertEqual(invoice.total, 230)

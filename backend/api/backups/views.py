@@ -26,7 +26,7 @@ def backup_database(request):
 
 
 def _restore_response(backup):
-    if not isinstance(backup, dict) or backup.get("version") != "1.0":
+    if not isinstance(backup, dict) or backup.get("version") not in ("1.0", "2.0"):
         return Response({"error": "Incompatible backup version."}, status=400)
     try:
         summary = restore_backup(backup)

@@ -3,9 +3,7 @@
 import base64
 import io
 import re
-from importlib import import_module
 
-from django.apps import apps
 from django.core.management.color import no_style
 from django.db import connection, transaction
 from PIL import Image
@@ -14,11 +12,13 @@ from api.models import (
     BusinessSettings,
     Car,
     Company,
-    CompanyCarRate,
+    CompanyRate,
     DutySlip,
     Invoice,
-    Party,
+    Guest,
 )
+
+from .legacy import upgrade
 
 GITHUB_FIELDS = ("github_token", "github_username", "github_repo")
 RASTER_DATA_URL = re.compile(
@@ -47,14 +47,16 @@ def is_safe_logo(value):
 @transaction.atomic
 def restore_backup(backup):
     """Replace all business data with the backup. Changes nothing on failure."""
+    if backup.get("version") == "1.0":
+        backup = upgrade(backup)
     current = BusinessSettings.objects.first()
     kept = {f: getattr(current, f) for f in (*GITHUB_FIELDS, "logo")} if current else {}
 
     for model in (
         DutySlip,
         Invoice,
-        CompanyCarRate,
-        Party,
+        CompanyRate,
+        Guest,
         Company,
         Car,
         BusinessSettings,
@@ -63,45 +65,23 @@ def restore_backup(backup):
 
     for key, model in (
         ("companies", Company),
-        ("parties", Party),
+        ("guests", Guest),
         ("cars", Car),
-        ("company_car_rates", CompanyCarRate),
+        ("company_rates", CompanyRate),
     ):
         for row in backup.get(key, []):
             model.objects.create(**row)
 
-    # Backups made before parties were included: rebuild them from the names
-    party_ids = {}
-
-    def resolve_party(row):
-        old_id = row.get("party_id")
-        if old_id is None or "parties" in backup:
-            return row
-        name = row.get("party_name")
-        if old_id not in party_ids and name:
-            party, _ = Party.objects.get_or_create(
-                company_id=row["company_id"], name=name
-            )
-            party_ids[old_id] = party.id
-        return {**row, "party_id": party_ids.get(old_id)}
-
-    # Trips first have the more reliable party names
-    trip_rows = backup.get("trips", [])
-    for row in trip_rows:
-        resolve_party(row)
+    duty_slip_rows = backup.get("duty_slips", [])
 
     for row in backup.get("invoices", []):
-        invoice = Invoice.objects.create(**resolve_party(row))
+        invoice = Invoice.objects.create(**row)
         if row.get("created_at"):
             # create() overwrites auto_now_add fields
             Invoice.objects.filter(pk=invoice.pk).update(created_at=row["created_at"])
 
-    for row in trip_rows:
-        DutySlip.objects.create(**resolve_party(row))
-
-    # Backups made before rates were stored: recover them from the amounts
-    if trip_rows and "base_rate" not in trip_rows[0]:
-        import_module("api.migrations.0013_dutyslip_rates").recover_rates(apps, None)
+    for row in duty_slip_rows:
+        DutySlip.objects.create(**row)
 
     settings_rows = backup.get("business_settings") or [
         {"name": "", "abn": "", "address": "", "phone": "", "email": ""}
@@ -120,7 +100,7 @@ def restore_backup(backup):
 
     reset_sql = connection.ops.sequence_reset_sql(
         no_style(),
-        [Company, Party, Car, CompanyCarRate, Invoice, DutySlip, BusinessSettings],
+        [Company, Guest, Car, CompanyRate, Invoice, DutySlip, BusinessSettings],
     )
     with connection.cursor() as cursor:
         for statement in reset_sql:
@@ -128,5 +108,5 @@ def restore_backup(backup):
 
     return {
         key: len(backup.get(key, []))
-        for key in ("companies", "cars", "invoices", "trips")
+        for key in ("companies", "cars", "invoices", "duty_slips")
     }

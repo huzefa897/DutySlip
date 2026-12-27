@@ -33,21 +33,21 @@
         <template v-if="currentStep === 1">
           <div class="modal-form-grid">
             <div class="field">
-              <label class="label">Party Name</label>
+              <label class="label">Guest Name</label>
               <AutocompleteInput
-                v-model="selectedPartyName"
-                :suggestions="partySuggestions"
+                v-model="selectedGuestName"
+                :suggestions="guestSuggestions"
                 :readonly="!form.company"
                 :allow-add="!!form.company"
-                :placeholder="form.company ? 'Search or add party name...' : 'Select company first...'"
+                :placeholder="form.company ? 'Search or add guest name...' : 'Select company first...'"
                 required
-                @add="addParty"
+                @add="addGuest"
               />
               <p
-                v-if="form.company && partyOptions.length === 0 && !selectedPartyName"
+                v-if="form.company && guestOptions.length === 0 && !selectedGuestName"
                 class="upload-hint"
               >
-                No parties yet — type a name to add one.
+                No guests yet — type a name to add one.
               </p>
             </div>
 
@@ -85,21 +85,21 @@
             </div>
 
             <div class="field">
-              <label class="label">Duty Slip Type</label>
+              <label class="label">Duty Type</label>
               <div class="toggle-group">
                 <button
                   type="button"
                   class="toggle-btn"
-                  :class="{ 'toggle-btn--regular': form.trip_type === 'regular' }"
-                  @click="form.trip_type = 'regular'"
+                  :class="{ 'toggle-btn--regular': form.duty_type === 'regular' }"
+                  @click="form.duty_type = 'regular'"
                 >
                   Regular
                 </button>
                 <button
                   type="button"
                   class="toggle-btn"
-                  :class="{ 'toggle-btn--outstation': form.trip_type === 'outstation' }"
-                  @click="form.trip_type = 'outstation'"
+                  :class="{ 'toggle-btn--outstation': form.duty_type === 'outstation' }"
+                  @click="form.duty_type = 'outstation'"
                 >
                   Outstation
                 </button>
@@ -129,7 +129,7 @@
               </select>
 
               <div
-                v-if="rateOverride && form.trip_type === 'regular'"
+                v-if="rateOverride && form.duty_type === 'regular'"
                 class="summary-card mt-2"
               >
                 <div class="space-y-1 text-sm text-[var(--warning)]">
@@ -149,7 +149,7 @@
               </div>
 
               <div
-                v-if="rateOverride?.outstation_rate && form.trip_type === 'outstation'"
+                v-if="rateOverride?.outstation_rate && form.duty_type === 'outstation'"
                 class="summary-card mt-2"
               >
                 <div class="text-sm text-[var(--info)]">
@@ -186,7 +186,7 @@
           </div>
 
           <div
-            v-if="form.trip_type === 'regular'"
+            v-if="form.duty_type === 'regular'"
             class="grid grid-cols-2 gap-4"
           >
             <div class="field">
@@ -194,7 +194,7 @@
               <input
                 v-model="form.start_time"
                 type="time"
-                :required="form.trip_type === 'regular'"
+                :required="form.duty_type === 'regular'"
                 class="field-control"
               >
             </div>
@@ -203,7 +203,7 @@
               <input
                 v-model="form.end_time"
                 type="time"
-                :required="form.trip_type === 'regular'"
+                :required="form.duty_type === 'regular'"
                 class="field-control"
               >
             </div>
@@ -246,11 +246,11 @@
                   :key="s.id"
                   :value="s.id"
                 >
-                  {{ s.party_name }} · {{ s.company_name }}
+                  {{ s.guest_name }} · {{ s.company_name }}
                 </option>
               </select>
               <p class="upload-hint">
-                Showing {{ matchingInvoices.length }} {{ form.trip_type }} invoice(s) for assignment.
+                Showing {{ matchingInvoices.length }} {{ form.duty_type }} invoice(s) for assignment.
               </p>
             </div>
           </div>
@@ -258,10 +258,10 @@
           <div class="summary-grid !grid-cols-2">
             <div class="summary-card">
               <p class="summary-card__label">
-                Duty Slip Type
+                Duty Type
               </p>
               <p class="summary-card__value">
-                {{ form.trip_type === 'outstation' ? 'Outstation' : 'Regular' }}
+                {{ form.duty_type === 'outstation' ? 'Outstation' : 'Regular' }}
               </p>
             </div>
             <div class="summary-card">
@@ -347,17 +347,17 @@ const companies = ref([])
 const submitting = ref(false)
 const error = ref('')
 const rateOverride = ref(null)
-const partyOptions = ref([])
-const selectedPartyName = ref('')
-const partySuggestions = computed(() => partyOptions.value.map(p => p.name))
+const guestOptions = ref([])
+const selectedGuestName = ref('')
+const guestSuggestions = computed(() => guestOptions.value.map(p => p.name))
 const currentStep = ref(1)
 
 const form = ref({
-  party: '',
-  party_name: '',
+  guest: '',
+  guest_name: '',
   company: '',
   date: '',
-  trip_type: 'regular',
+  duty_type: 'regular',
   car: '',
   start_kms: '',
   end_kms: '',
@@ -369,54 +369,54 @@ const form = ref({
   notes: '',
 })
 
-watch(selectedPartyName, (name) => {
-  const found = partyOptions.value.find(p => p.name === name)
-  form.value.party = found?.id || ''
-  form.value.party_name = name
+watch(selectedGuestName, (name) => {
+  const found = guestOptions.value.find(p => p.name === name)
+  form.value.guest = found?.id || ''
+  form.value.guest_name = name
 })
 
 const canGoNext = computed(() =>
   Boolean(
-    form.value.party &&
+    form.value.guest &&
     form.value.company &&
     form.value.date &&
     form.value.car &&
     form.value.start_kms !== '' &&
     form.value.end_kms !== '' &&
-    (form.value.trip_type === 'outstation' || (form.value.start_time && form.value.end_time))
+    (form.value.duty_type === 'outstation' || (form.value.start_time && form.value.end_time))
   )
 )
 
 const matchingInvoices = computed(() =>
-  invoices.value.filter((inv) => inv.invoice_type === form.value.trip_type)
+  invoices.value.filter((inv) => inv.duty_type === form.value.duty_type)
 )
 
 watch(
   () => form.value.company,
   async (companyId) => {
-    selectedPartyName.value = ''
-    form.value.party = ''
-    form.value.party_name = ''
-    partyOptions.value = []
+    selectedGuestName.value = ''
+    form.value.guest = ''
+    form.value.guest_name = ''
+    guestOptions.value = []
     if (!companyId) return
     try {
       const res = await listGuests(companyId)
-      partyOptions.value = res.data
+      guestOptions.value = res.data
     } catch {
-      partyOptions.value = []
+      guestOptions.value = []
     }
   }
 )
 
-async function addParty(name) {
+async function addGuest(name) {
   try {
     const res = await createGuest(form.value.company, { name })
-    partyOptions.value = [...partyOptions.value, res.data].sort((a, b) => a.name.localeCompare(b.name))
-    selectedPartyName.value = res.data.name
-    form.value.party = res.data.id
-    form.value.party_name = res.data.name
+    guestOptions.value = [...guestOptions.value, res.data].sort((a, b) => a.name.localeCompare(b.name))
+    selectedGuestName.value = res.data.name
+    form.value.guest = res.data.id
+    form.value.guest_name = res.data.name
   } catch {
-    notify('Failed to add party.', 'error')
+    notify('Failed to add guest.', 'error')
   }
 }
 watch(
@@ -435,7 +435,7 @@ watch(
 )
 
 watch(
-  () => form.value.trip_type,
+  () => form.value.duty_type,
   () => {
     if (
       form.value.invoice &&
