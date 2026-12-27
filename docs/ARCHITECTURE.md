@@ -93,7 +93,8 @@ src/
 Found during the restructure and deliberately left unchanged.
 
 - A finalised invoice can be deleted, and its duty slips edited or deleted.
-- Saving, assigning and re-totalling aren't one transaction and lock no rows.
+- Re-totalling locks its invoice, but saving or assigning duty slips and then
+  re-totalling isn't one transaction, except when editing through an invoice.
 - `GET /api/backup/` also pushes to GitHub, and GitHub requests have no timeout.
 - Outstation slips store no `base_rate`, so the invoice Excel "Basic Rate"
   column shows today's rate. A test records this.
