@@ -34,7 +34,9 @@ services:
              gunicorn dutyslip.wsgi:application --bind 0.0.0.0:8000 --workers 3"
 
   frontend:
-    build: ./frontend
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
     depends_on:
       - backend
     ports:

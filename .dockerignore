@@ -1,0 +1,9 @@
+# Used by frontend/Dockerfile, which builds from the repo root
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!frontend
+frontend/node_modules
+frontend/dist
+frontend/.env*

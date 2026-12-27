@@ -139,7 +139,7 @@
             />
             <div class="slip-left__text">
               <p class="slip-id">
-                INV-{{ formatSlipId(invoice.id) }}
+                INV-{{ formatSlipId(invoice.id, invoice.created_at) }}
               </p>
               <p class="slip-party">
                 {{ invoice.party_name }}
@@ -279,14 +279,14 @@ const { visible: confirmVisible, title: confirmTitle, message: confirmMessage,
 async function deleteInvoice(invoice) {
   const ok = await ask({
     title: `Delete "${invoice.party_name}"`,
-    message: `This will permanently delete invoice ${formatSlipId(invoice.id)} and unassign all its trips. This cannot be undone.`,
+    message: `This will permanently delete invoice ${formatSlipId(invoice.id, invoice.created_at)} and unassign all its trips. This cannot be undone.`,
     confirmLabel: 'Delete',
   })
   if (!ok) return
   try {
     await api.delete(`/invoices/${invoice.id}/`)
     invoices.value = invoices.value.filter(s => s.id !== invoice.id)
-    notify(`Invoice ${formatSlipId(invoice.id)} deleted.`)
+    notify(`Invoice ${formatSlipId(invoice.id, invoice.created_at)} deleted.`)
   } catch {
     notify('Failed to delete invoice.', 'error')
   }
@@ -298,7 +298,7 @@ async function downloadInvoicePdf(invoice) {
     const blobUrl = window.URL.createObjectURL(response.data)
     const link = document.createElement('a')
     link.href = blobUrl
-    link.download = `invoice-${formatSlipId(invoice.id)}.pdf`
+    link.download = `invoice-${formatSlipId(invoice.id, invoice.created_at)}.pdf`
     document.body.appendChild(link)
     link.click()
     link.remove()

@@ -1,0 +1,11 @@
+packages:
+  - frontend
+  - electron
+
+# electron-builder needs a flat node_modules
+nodeLinker: hoisted
+
+# Packages allowed to run install scripts
+onlyBuiltDependencies:
+  - electron
+  - nx

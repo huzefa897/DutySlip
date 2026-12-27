@@ -103,7 +103,7 @@
           >
             <div>
               <p class="card-id">
-                INV-{{ formatSlipId(slip.id) }}
+                INV-{{ formatSlipId(slip.id, slip.created_at) }}
               </p>
               <p class="card-name">
                 {{ slip.party_name }}

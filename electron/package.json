@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "DutySlip Desktop Control Panel",
   "main": "main.js",
+  "nx": {
+    "name": "desktop"
+  },
   "author": "Huzefa Saleem",
   "scripts": {
     "start": "electron .",

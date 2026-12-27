@@ -110,6 +110,17 @@ class DutySlip(models.Model):
     extra_hrs = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     extra_hrs_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
 
+    # Rates used when the slip was priced, so later rate changes don't alter it
+    base_rate = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True
+    )
+    extra_km_rate = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True
+    )
+    extra_hr_rate = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True
+    )
+
     # Outstation
     outstation_rate = models.DecimalField(max_digits=10, decimal_places=2, default=0)
 
