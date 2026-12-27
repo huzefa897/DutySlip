@@ -1,5 +1,8 @@
 from decimal import Decimal
 
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+
 from api.common.testing import Base
 from api.models import DutySlip, Invoice
 
@@ -47,3 +50,23 @@ class InvoiceEditTests(Base):
         res = self.client.delete(f"{self.url}{self.mine.id}/")
         self.assertEqual(res.status_code, 204)
         self.assertEqual(Invoice.objects.get(pk=self.invoice.pk).total, 0)
+
+    def test_the_slip_is_locked_while_it_is_changed_or_deleted(self):
+        url = f"{self.url}{self.mine.id}/"
+        for send in (self.client.put, self.client.delete):
+            with CaptureQueriesContext(connection) as queries:
+                send(url, self.payload(), format="json")
+            locks = [q for q in queries if "FOR UPDATE" in q["sql"]]
+            self.assertTrue(locks, send.__name__)
+
+    def test_more_slips_do_not_mean_more_queries(self):
+        def count():
+            with CaptureQueriesContext(connection) as queries:
+                self.client.get(self.url)
+            return len(queries)
+
+        one = count()
+        for _ in range(3):
+            self.make_duty_slip(invoice=self.invoice.id)
+
+        self.assertEqual(count(), one)
