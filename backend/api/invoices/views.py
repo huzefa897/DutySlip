@@ -86,8 +86,10 @@ def invoice_edit(request, pk):
     duty_slips = invoice.duty_slips.select_related("car", "company").order_by(
         "date", "id"
     )
-    data = InvoiceSerializer(invoice).data
-    data.pop("duty_slips")
+    serializer = InvoiceSerializer(invoice)
+    # Left out before serializing, or every slip would be read twice
+    serializer.fields.pop("duty_slips")
+    data = serializer.data
     with_business(data, invoice)
     return Response(
         {"invoice": data, "duty_slips": DutySlipSerializer(duty_slips, many=True).data}
@@ -95,10 +97,14 @@ def invoice_edit(request, pk):
 
 
 @api_view(["PUT", "DELETE"])
+@transaction.atomic
 def invoice_edit_duty_slip(request, pk, duty_slip_id):
     """Change or delete one duty slip of this invoice; other slips are a 404."""
     try:
-        duty_slip = DutySlip.objects.get(pk=duty_slip_id, invoice_id=pk)
+        # Locked, so the slip can't move to another invoice while being changed
+        duty_slip = DutySlip.objects.select_for_update().get(
+            pk=duty_slip_id, invoice_id=pk
+        )
     except DutySlip.DoesNotExist:
         return Response(
             {"error": "Duty slip not found on this invoice"},
