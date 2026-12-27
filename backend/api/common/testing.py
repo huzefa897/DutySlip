@@ -52,31 +52,48 @@ class Base(Fixtures, APITestCase):
 
 
 def overlap(first, second):
-    """Run second while first has made its changes but not yet committed them."""
+    """Run second while first has made its changes but not yet committed them.
+
+    Returns what second returned. A failure in either one is raised here, so a
+    change that never ran can't look like one that was refused.
+    """
     done, finish = threading.Event(), threading.Event()
-    result = {}
+    result, errors = {}, []
+
+    def run(change):
+        try:
+            change()
+        except Exception as error:
+            errors.append(error)
+        finally:
+            connection.close()
 
     def one():
-        try:
-            with transaction.atomic():
-                first()
-                done.set()
-                finish.wait(5)
-        finally:
-            connection.close()
+        with transaction.atomic():
+            first()
+            done.set()
+            finish.wait(5)
 
     def two():
-        try:
-            result["second"] = second()
-        finally:
-            connection.close()
+        result["second"] = second()
 
-    threads = [threading.Thread(target=one), threading.Thread(target=two)]
+    threads = [threading.Thread(target=run, args=(change,)) for change in (one, two)]
     threads[0].start()
-    assert done.wait(5), "the first change did not finish"
-    threads[1].start()
-    threads[1].join(1)  # if it has to wait its turn, it is still running here
+    for _ in range(100):
+        if done.wait(0.05) or not threads[0].is_alive():
+            break
+    if not done.is_set() and not errors:
+        finish.set()
+        raise RuntimeError("The first change did not finish.")
+    if done.is_set():
+        threads[1].start()
+        threads[1].join(1)  # if it has to wait its turn, it is still running here
     finish.set()
     for thread in threads:
-        thread.join(5)
-    return result.get("second")
+        if thread.ident:
+            thread.join(5)
+            if thread.is_alive():
+                raise RuntimeError("A change did not finish; it may be deadlocked.")
+    if errors:
+        raise errors[0]
+    return result["second"]

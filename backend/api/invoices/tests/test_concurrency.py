@@ -80,3 +80,18 @@ class RetotallingTests(Fixtures, APITransactionTestCase):
             invoice.refresh_from_db()
             self.assertEqual(invoice.total, 999, field)
             self.assertEqual(getattr(invoice, field), value)
+
+
+class OverlapHelperTests(APITransactionTestCase):
+    """The tests above are only worth something if a broken run fails loudly."""
+
+    def broken(self):
+        raise ValueError("boom")
+
+    def test_a_failure_in_either_change_is_raised(self):
+        for first, second in ((self.broken, lambda: 1), (lambda: 1, self.broken)):
+            with self.assertRaisesMessage(ValueError, "boom"):
+                overlap(first, second)
+
+    def test_the_second_result_is_returned(self):
+        self.assertEqual(overlap(lambda: 0, lambda: 2), 2)
