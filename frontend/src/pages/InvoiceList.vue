@@ -241,6 +241,7 @@ async function deleteInvoice(invoice) {
   try {
     await api.delete(`/invoices/${invoice.id}/`)
     invoices.value = invoices.value.filter(s => s.id !== invoice.id)
+    selectedIds.value = selectedIds.value.filter(id => id !== invoice.id)
     notify(`Invoice ${formatSlipId(invoice.id, invoice.created_at)} deleted.`)
   } catch {
     notify('Failed to delete invoice.', 'error')
