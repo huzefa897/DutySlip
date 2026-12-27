@@ -15,4 +15,15 @@ describe('download links', () => {
       expect(backupDownloadUrl).toBe('http://127.0.0.1:8000/api/backup/')
     },
   )
+
+  it.each(['javascript:alert(1)', 'data:text/html,x', '//elsewhere.example/api', '/\\elsewhere.example'])(
+    'ignore an unsafe address such as %s',
+    async address => {
+      vi.stubEnv('VITE_API_URL', address)
+      vi.resetModules()
+      const { backupDownloadUrl } = await import('../src/features/backups/api')
+
+      expect(backupDownloadUrl).toBe('/api/backup/')
+    },
+  )
 })
