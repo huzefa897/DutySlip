@@ -1,4 +1,5 @@
 import base64
+import threading
 from datetime import datetime, timezone
 from decimal import Decimal
 from importlib import import_module
@@ -7,8 +8,8 @@ from unittest import mock
 
 from django.apps import apps
 from django.core.management import call_command
-from django.db import connection
-from django.test import SimpleTestCase, TestCase
+from django.db import connection, transaction
+from django.test import SimpleTestCase, TestCase, TransactionTestCase
 from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APITestCase
 
@@ -21,7 +22,7 @@ from .models import (
     Invoice,
     Party,
 )
-from .services import compute_trip
+from .services import compute_invoice_total, compute_trip
 from .views import InvoiceURLFetcher
 
 
@@ -478,3 +479,49 @@ class InvoiceEditTests(Base):
             self.make_trip(invoice=self.invoice.id)
 
         self.assertEqual(count(), one)
+
+
+class ConcurrentTotalTests(TransactionTestCase):
+    def test_two_slips_changed_at_once_both_count(self):
+        company = Company.objects.create(name="A", abn="1")
+        car = Car.objects.create(
+            name="Car", base_rate=1, extra_km_rate=1, extra_hr_rate=1
+        )
+        invoice = Invoice.objects.create(company=company)
+        first, second = (
+            DutySlip.objects.create(
+                company=company,
+                car=car,
+                invoice=invoice,
+                date="2025-06-01",
+                start_kms=0,
+                end_kms=1,
+                row_total=100,
+            )
+            for _ in range(2)
+        )
+        totalled, finish = threading.Event(), threading.Event()
+
+        def change(slip, amount, wait):
+            try:
+                with transaction.atomic():
+                    DutySlip.objects.filter(pk=slip.pk).update(row_total=amount)
+                    compute_invoice_total(Invoice.objects.get(pk=invoice.pk))
+                    if wait:
+                        totalled.set()
+                        finish.wait(5)
+            finally:
+                connection.close()
+
+        one = threading.Thread(target=change, args=(first, 110, True))
+        two = threading.Thread(target=change, args=(second, 120, False))
+        one.start()
+        self.assertTrue(totalled.wait(5))
+        two.start()
+        two.join(1)  # it can't finish until the first one has
+        finish.set()
+        one.join(5)
+        two.join(5)
+
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.grand_total, 230)
