@@ -1,5 +1,11 @@
+import threading
+
+from django.db import connection, transaction
+from django.test import TransactionTestCase
+
 from api.common.testing import Base
-from api.models import Invoice
+from api.duty_slips.services import compute_invoice_total
+from api.models import Car, Company, DutySlip, Invoice
 
 
 class RetotalTests(Base):
@@ -24,3 +30,49 @@ class RetotalTests(Base):
         response = self.client.delete(f"/api/duty-slips/{self.second.id}/")
         self.assertEqual(response.status_code, 204)
         self.assertEqual(self.total(), self.first.amount)
+
+
+class ConcurrentTotalTests(TransactionTestCase):
+    def test_two_slips_changed_at_once_both_count(self):
+        company = Company.objects.create(name="A", abn="1")
+        car = Car.objects.create(
+            name="Car", base_rate=1, extra_km_rate=1, extra_hr_rate=1
+        )
+        invoice = Invoice.objects.create(company=company)
+        first, second = (
+            DutySlip.objects.create(
+                company=company,
+                car=car,
+                invoice=invoice,
+                date="2025-06-01",
+                start_kms=0,
+                end_kms=1,
+                amount=100,
+            )
+            for _ in range(2)
+        )
+        totalled, finish = threading.Event(), threading.Event()
+
+        def change(slip, amount, wait):
+            try:
+                with transaction.atomic():
+                    DutySlip.objects.filter(pk=slip.pk).update(amount=amount)
+                    compute_invoice_total(Invoice.objects.get(pk=invoice.pk))
+                    if wait:
+                        totalled.set()
+                        finish.wait(5)
+            finally:
+                connection.close()
+
+        one = threading.Thread(target=change, args=(first, 110, True))
+        two = threading.Thread(target=change, args=(second, 120, False))
+        one.start()
+        self.assertTrue(totalled.wait(5))
+        two.start()
+        two.join(1)  # it can't finish until the first one has
+        finish.set()
+        one.join(5)
+        two.join(5)
+
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.total, 230)
