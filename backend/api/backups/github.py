@@ -64,4 +64,7 @@ def is_repository_url(biz, url):
 
 
 def download(biz, url):
+    # The view answers with a message first; this covers any other caller
+    if not is_repository_url(biz, url):
+        raise ValueError("Not a file in the backup repository.")
     return http_requests.get(url, headers=_headers(biz))
