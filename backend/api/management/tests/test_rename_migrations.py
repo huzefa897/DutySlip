@@ -1,6 +1,6 @@
 """Data saved under the old names survives the migrations that rename them."""
 
-from datetime import date
+from datetime import date, time
 
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
@@ -59,3 +59,31 @@ class RenameMigrationTests(TransactionTestCase):
         self.assertEqual(slip.invoice.duty_slips.get(), slip)
         self.assertEqual((slip.amount, slip.invoice.total), (75, 75))
         self.assertEqual(slip.company.company_rates.get().base_rate, 90)
+
+    def test_a_recovered_base_rate_leaves_out_rounding(self):
+        old = migrate([("api", "0012_dutyslip_party_fk")])
+        company = old.get_model("api", "Company").objects.create(name="A", abn="1")
+        car = old.get_model("api", "Car").objects.create(
+            name="Camry", base_rate=100, extra_km_rate="2.04", extra_hr_rate="3.31"
+        )
+        # Base 100, 1.11 extra km and 1h20m of overtime, each rounded on its own
+        old.get_model("api", "DutySlip").objects.create(
+            company=company,
+            date=date(2025, 1, 1),
+            car=car,
+            start_kms=0,
+            end_kms="81.11",
+            start_time=time(9, 0),
+            end_time=time(18, 20),
+            extra_kms="1.11",
+            extra_kms_amount="2.26",
+            extra_hrs="1.33",
+            extra_hrs_amount="4.41",
+            row_total="106.68",
+            trip_type="regular",
+        )
+
+        new = migrate(MigrationExecutor(connection).loader.graph.leaf_nodes())
+
+        slip = new.get_model("api", "DutySlip").objects.get()
+        self.assertEqual(slip.base_rate, 100)
