@@ -4,6 +4,8 @@ from rest_framework import serializers
 
 from api.models import DutySlip
 
+from . import rules
+
 
 class DutySlipSerializer(serializers.ModelSerializer):
     invoice_created_at = serializers.DateTimeField(
@@ -67,7 +69,7 @@ class DutySlipSerializer(serializers.ModelSerializer):
             if missing:
                 raise serializers.ValidationError(missing)
 
-        if invoice and invoice.duty_type != duty_type:
+        if invoice and not rules.same_duty_type(invoice, duty_type):
             raise serializers.ValidationError(
                 {"invoice": "Duty type must match the invoice duty type."}
             )
@@ -76,19 +78,23 @@ class DutySlipSerializer(serializers.ModelSerializer):
         changed = not self.instance or (
             (guest, company) != (self.instance.guest, self.instance.company)
         )
-        if guest and changed and guest.company_id != company.id:
+        if changed and not rules.guest_belongs(guest, company):
             raise serializers.ValidationError(
                 {"guest": "This guest belongs to a different company."}
             )
 
         moved = invoice != old_invoice
         company_changed = self.instance and company != self.instance.company
-        if invoice and (moved or company_changed) and invoice.company != company:
+        if (
+            invoice
+            and (moved or company_changed)
+            and not rules.same_company(invoice, company.id)
+        ):
             raise serializers.ValidationError(
                 {"invoice": "The invoice belongs to a different company."}
             )
 
-        if moved and any(i and i.status == "finalised" for i in (invoice, old_invoice)):
+        if moved and any(map(rules.is_finalised, (invoice, old_invoice))):
             raise serializers.ValidationError(
                 {"invoice": "That invoice is finalised. Set it to draft first."}
             )

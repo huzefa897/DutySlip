@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from api.audit.log import price_changes, prices, record
 from api.models import AuditEntry, Car, Company, CompanyRate
 
-from .serializers import CompanyRateSerializer
+from .serializers import CompanyRateInputSerializer, CompanyRateSerializer
 
 
 @api_view(["GET", "POST"])
@@ -24,24 +24,20 @@ def company_rates(request, company_id):
         rates = CompanyRate.objects.filter(company=company)
         return Response(CompanyRateSerializer(rates, many=True).data)
 
-    car_id = request.data.get("car")
-
-    def clean(val):
-        return val if val not in [None, "", "null"] else None
-
+    serializer = CompanyRateInputSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    car = serializer.validated_data["car"]
+    # Every price is replaced, so one left out is cleared
     defaults = {
-        "base_rate": clean(request.data.get("base_rate")),
-        "extra_km_rate": clean(request.data.get("extra_km_rate")),
-        "extra_hr_rate": clean(request.data.get("extra_hr_rate")),
-        "outstation_rate": clean(request.data.get("outstation_rate")),
+        name: serializer.validated_data.get(name)
+        for name in serializer.fields
+        if name != "car"
     }
 
     with transaction.atomic():
-        before = prices(
-            CompanyRate.objects.filter(company=company, car_id=car_id).first()
-        )
+        before = prices(CompanyRate.objects.filter(company=company, car=car).first())
         rate, created = CompanyRate.objects.get_or_create(
-            company=company, car_id=car_id, defaults=defaults
+            company=company, car=car, defaults=defaults
         )
         if not created:
             for field, value in defaults.items():

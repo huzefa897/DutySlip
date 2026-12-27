@@ -10,17 +10,17 @@ from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from api.audit.log import record
 from api.business_settings.serializers import with_business
 from api.common.money import currency_symbol
 from api.duty_slips.pdf import duty_slips_document
 from api.duty_slips.serializers import DutySlipSerializer
-from api.duty_slips.services import check_unlocked, compute_invoice_total
+from api.duty_slips.services import lock_invoices
 from api.duty_slips.views import delete_response, update_response
 from api.models import BusinessSettings, DutySlip, Invoice
 
 from .excel import build_invoice_sheet
 from .pdf import invoice_document
+from . import services
 from .serializers import InvoiceSerializer
 
 
@@ -41,12 +41,7 @@ def invoice_list(request):
 
     serializer = InvoiceSerializer(data=request.data)
     if serializer.is_valid():
-        with transaction.atomic():
-            invoice = serializer.save()
-            if invoice.guest:
-                invoice.guest_name = invoice.guest.name
-                invoice.save(update_fields=["guest_name"])
-            record("created", invoice)
+        invoice = services.create_invoice(serializer)
         return Response(InvoiceSerializer(invoice).data, status=status.HTTP_201_CREATED)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -64,12 +59,7 @@ def invoice_detail(request, pk):
         return Response(with_business(InvoiceSerializer(invoice).data, invoice))
 
     if request.method == "DELETE":
-        check_unlocked(invoice)
-        # Deleted invoices keep their number; their slips become unassigned
-        with transaction.atomic():
-            invoice.duty_slips.update(invoice=None)
-            invoice.soft_delete()
-            record("deleted", invoice)
+        services.delete_invoice(invoice)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -100,6 +90,8 @@ def invoice_edit(request, pk):
 @transaction.atomic
 def invoice_edit_duty_slip(request, pk, duty_slip_id):
     """Change or delete one duty slip of this invoice; other slips are a 404."""
+    # Invoice first, then slip; see lock_invoices
+    lock_invoices(Invoice(pk=pk))
     try:
         # Locked, so the slip can't move to another invoice while being changed
         duty_slip = DutySlip.objects.select_for_update().get(
@@ -129,43 +121,8 @@ def assign_duty_slips_to_invoice(request, pk):
             {"error": "Invoice not found"}, status=status.HTTP_404_NOT_FOUND
         )
 
-    check_unlocked(invoice)
-
     duty_slip_ids = request.data.get("duty_slip_ids", [])
-    duty_slips = DutySlip.objects.filter(id__in=duty_slip_ids)
-
-    if duty_slips.exclude(company=invoice.company).exists():
-        return Response(
-            {"error": "Selected duty slips must belong to the invoice's company."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    previous = list(
-        Invoice.objects.filter(duty_slips__in=duty_slips)
-        .exclude(pk=invoice.pk)
-        .distinct()
-    )
-    if any(other.status == "finalised" for other in previous):
-        return Response(
-            {"error": "A selected duty slip is already on a finalised invoice."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    mismatched = duty_slips.exclude(duty_type=invoice.duty_type)
-    if mismatched.exists():
-        return Response(
-            {"error": "Selected duty slips must match the invoice duty type."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    with transaction.atomic():
-        moving = list(duty_slips.exclude(invoice=invoice))
-        duty_slips.update(invoice=invoice)
-        for other in previous:
-            compute_invoice_total(other)
-        compute_invoice_total(invoice)
-        for duty_slip in moving:
-            record("assigned", duty_slip)
+    invoice = services.assign_duty_slips(invoice, duty_slip_ids)
     return Response(InvoiceSerializer(invoice).data)
 
 
@@ -173,16 +130,10 @@ def assign_duty_slips_to_invoice(request, pk):
 def remove_duty_slip_from_invoice(request, pk, duty_slip_id):
     try:
         invoice = Invoice.objects.get(pk=pk)
-        duty_slip = DutySlip.objects.get(pk=duty_slip_id, invoice=invoice)
-    except (Invoice.DoesNotExist, DutySlip.DoesNotExist):
+    except Invoice.DoesNotExist:
         return Response({"error": "Not found"}, status=status.HTTP_404_NOT_FOUND)
 
-    check_unlocked(invoice)
-    with transaction.atomic():
-        duty_slip.invoice = None
-        duty_slip.save()
-        compute_invoice_total(invoice)
-        record("removed", duty_slip)
+    invoice = services.remove_duty_slip(invoice, duty_slip_id)
     return Response(InvoiceSerializer(invoice).data)
 
 
@@ -193,15 +144,7 @@ def update_invoice_status(request, pk):
     except Invoice.DoesNotExist:
         return Response({"error": "Not found"}, status=status.HTTP_404_NOT_FOUND)
 
-    new_status = request.data.get("status")
-    if new_status not in ["draft", "finalised"]:
-        return Response({"error": "Invalid status"}, status=status.HTTP_400_BAD_REQUEST)
-
-    if invoice.status != new_status:
-        with transaction.atomic():
-            invoice.status = new_status
-            invoice.save()
-            record("finalised" if new_status == "finalised" else "reopened", invoice)
+    invoice = services.set_status(invoice, request.data.get("status"))
     return Response(InvoiceSerializer(invoice).data)
 
 
@@ -212,17 +155,7 @@ def update_invoice_payment_status(request, pk):
     except Invoice.DoesNotExist:
         return Response({"error": "Not found"}, status=status.HTTP_404_NOT_FOUND)
 
-    new_status = request.data.get("payment_status")
-    if new_status not in ["unpaid", "paid"]:
-        return Response(
-            {"error": "Invalid payment status"}, status=status.HTTP_400_BAD_REQUEST
-        )
-
-    if invoice.payment_status != new_status:
-        with transaction.atomic():
-            invoice.payment_status = new_status
-            invoice.save()
-            record(new_status, invoice)
+    invoice = services.set_payment_status(invoice, request.data.get("payment_status"))
     return Response(InvoiceSerializer(invoice).data)
 
 

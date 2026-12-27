@@ -85,6 +85,15 @@ def compute_outstation_duty_slip(duty_slip: DutySlip) -> DutySlip:
     return duty_slip
 
 
+def shown_rate(duty_slip):
+    """The rate an invoice lists for a duty slip: the one it was priced at."""
+    if duty_slip.duty_type == "outstation":
+        return duty_slip.outstation_rate
+    if duty_slip.base_rate is not None:
+        return duty_slip.base_rate
+    return resolve_effective_rates(duty_slip)[0]
+
+
 def display_hours(duty_slip):
     """Return total duty slip hours for regular duty slips; 0 for outstation."""
     if not duty_slip.start_time or not duty_slip.end_time:

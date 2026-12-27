@@ -81,21 +81,3 @@ def company_guests(request, company_id):
     return Response(
         {"id": guest.id, "name": guest.name}, status=201 if created else 200
     )
-
-
-@api_view(["GET", "POST"])
-def company_invoice_guests(request, company_id):
-    company = get_object_or_404(Company, pk=company_id)
-    if request.method == "GET":
-        guests = Guest.objects.filter(company=company)
-        return Response([{"id": p.id, "name": p.name} for p in guests])
-    name = request.data.get("name", "").strip()
-    if not name:
-        return Response({"name": ["This field is required."]}, status=400)
-    with transaction.atomic():
-        guest, created = Guest.objects.get_or_create(company=company, name=name)
-        if created:
-            record("created", guest)
-    return Response(
-        {"id": guest.id, "name": guest.name}, status=201 if created else 200
-    )

@@ -61,20 +61,22 @@ class HistoricalPricingTests(Base):
         self.assertEqual(duty_slip.outstation_rate, 5)
         self.assertEqual(duty_slip.amount, 500)
 
-    # The next two record current behaviour that is listed as a defect in
-    # Package-layout.md. A move must not change it; a fix should change them.
-
-    def test_current_behaviour_outstation_excel_shows_todays_base_rate(self):
+    def test_outstation_excel_keeps_showing_the_rate_it_was_priced_at(self):
         Invoice.objects.filter(pk=self.invoice.pk).update(duty_type="outstation")
-        self.make_duty_slip(duty_type="outstation", invoice=self.invoice.id)
-        self.assertEqual(self.excel_row()[0]["Basic Rate"], 90)
+        duty_slip = self.make_duty_slip(duty_type="outstation", invoice=self.invoice.id)
+        self.assertEqual(
+            self.excel_row()[0]["Basic Rate"], float(duty_slip.outstation_rate)
+        )
         self.change_every_rate()
-        self.assertEqual(self.excel_row()[0]["Basic Rate"], 400)
+        self.assertEqual(
+            self.excel_row()[0]["Basic Rate"], float(duty_slip.outstation_rate)
+        )
 
+    # Records current behaviour: a fix should change it
     def test_current_behaviour_excel_falls_back_to_the_standard_base_rate(self):
         self.company_rate.delete()
-        Invoice.objects.filter(pk=self.invoice.pk).update(duty_type="outstation")
-        self.make_duty_slip(duty_type="outstation", invoice=self.invoice.id)
+        duty_slip = self.make_duty_slip(invoice=self.invoice.id)
+        DutySlip.objects.filter(pk=duty_slip.pk).update(base_rate=None)
         self.assertEqual(self.excel_row()[0]["Basic Rate"], 100)
 
     def test_an_outstation_slip_keeps_a_rate_of_zero(self):

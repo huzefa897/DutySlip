@@ -20,10 +20,6 @@ urlpatterns = [
     ),
     # Company Guests
     path("companies/<int:company_id>/guests/", company_views.company_guests),
-    path(
-        "companies/<int:company_id>/invoice-guests/",
-        company_views.company_invoice_guests,
-    ),
     # Cars
     path("cars/", fleet_views.car_list),
     path("cars/<int:pk>/", fleet_views.car_detail),

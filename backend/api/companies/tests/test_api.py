@@ -18,14 +18,17 @@ class CompanyContractTests(Base):
         self.assertEqual(response.status_code, 400)
         self.assertIn("used in existing records", response.data["error"])
 
-    def test_both_guest_lists(self):
-        for path in ("guests", "invoice-guests"):
-            url = f"/api/companies/{self.company.id}/{path}/"
-            self.assertEqual(
-                self.client.get(url).data, [{"id": self.guest.id, "name": "Guest"}]
-            )
-            response = self.client.post(url, {"name": "Guest"}, format="json")
-            self.assertEqual(response.status_code, 200)
+    def test_guest_list(self):
+        url = f"/api/companies/{self.company.id}/guests/"
+        self.assertEqual(
+            self.client.get(url).data, [{"id": self.guest.id, "name": "Guest"}]
+        )
+        response = self.client.post(url, {"name": "Guest"}, format="json")
+        self.assertEqual(response.status_code, 200)
+
+    def test_the_second_guest_address_is_gone(self):
+        url = f"/api/companies/{self.company.id}/invoice-guests/"
+        self.assertEqual(self.client.get(url).status_code, 404)
 
     def test_create_update_invalid_and_missing(self):
         url = "/api/companies/"

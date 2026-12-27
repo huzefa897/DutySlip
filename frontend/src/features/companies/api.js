@@ -12,5 +12,3 @@ export const deleteCompanyRate = (id, carId) => api.delete(`/companies/${id}/rat
 // The server still calls guests "guests"
 export const listGuests = id => api.get(`/companies/${id}/guests/`)
 export const createGuest = (id, data) => api.post(`/companies/${id}/guests/`, data)
-export const listInvoiceGuests = id => api.get(`/companies/${id}/invoice-guests/`)
-export const createInvoiceGuest = (id, data) => api.post(`/companies/${id}/invoice-guests/`, data)

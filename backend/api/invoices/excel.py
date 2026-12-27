@@ -1,80 +1,40 @@
 """The invoice workbook layout."""
 
-import base64
-from io import BytesIO
+from functools import partial
 
-from openpyxl.drawing.image import Image as XLImage
-from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.styles import Border, Font, Side
 from openpyxl.worksheet.page import PageMargins
 
-from api.billing.calculators import display_hours
-from api.billing.rates import resolve_effective_rates
+from api.billing.calculators import display_hours, shown_rate
 from api.common.money import amount_to_words
+from api.common import spreadsheet as sheet
+from api.common.spreadsheet import (
+    CENTER,
+    CURRENCY_FMT,
+    DARK_FILL,
+    GRAY_FONT,
+    LEFT_AL,
+    NUM_FMT,
+    RIGHT_AL,
+    STRIPE_FILL,
+    WHITE_FILL,
+    bottom_only,
+    thin_border,
+)
 
 
 def build_invoice_sheet(ws, invoice, duty_slips, biz, currency, invoice_ref):
     """Populate ws with the full invoice layout (header, table, totals, signature)."""
     LAST_COL = "M"
     N_COLS = 13
-    DARK_FILL = PatternFill("solid", fgColor="1A1A2E")
-    STRIPE_FILL = PatternFill("solid", fgColor="F5F5F5")
-    WHITE_FILL = PatternFill("solid", fgColor="FFFFFF")
-    CENTER = Alignment(horizontal="center", vertical="center")
-    LEFT_AL = Alignment(horizontal="left", vertical="center")
-    RIGHT_AL = Alignment(horizontal="right", vertical="center")
-    GRAY_FONT = Font(size=10, color="555555")
-    CURRENCY_FMT = "#,##0.00"
-    NUM_FMT = "#,##0.00"
 
-    def _thin_border():
-        t = Side(style="thin")
-        return Border(left=t, right=t, top=t, bottom=t)
-
-    def _bottom_only():
-        return Border(bottom=Side(style="thin"))
-
-    def set_merged(
-        cell_range, value, font=None, align=None, fill=None, border=None, fmt=None
-    ):
-        ws.merge_cells(cell_range)
-        cell = ws[cell_range.split(":")[0]]
-        cell.value = value
-        if font:
-            cell.font = font
-        if align:
-            cell.alignment = align
-        if fill:
-            cell.fill = fill
-        if border:
-            cell.border = border
-        if fmt:
-            cell.number_format = fmt
-
-    def write_data_cell(row, col, value, fmt=None, row_fill=None):
-        cell = ws.cell(row=row, column=col, value=value)
-        cell.border = _thin_border()
-        cell.alignment = LEFT_AL if col <= 2 else RIGHT_AL
-        if fmt:
-            cell.number_format = fmt
-        if row_fill:
-            cell.fill = row_fill
+    set_merged = partial(sheet.set_merged, ws)
+    write_data_cell = partial(sheet.write_data_cell, ws, text_columns=2)
 
     # ── Section 1: Company Header ────────────────────────────────
     ws.row_dimensions[1].height = 4
 
-    has_logo = False
-    if biz and biz.logo and biz.logo.startswith("data:"):
-        try:
-            _, b64data = biz.logo.split(",", 1)
-            img_bytes = base64.b64decode(b64data)
-            img = XLImage(BytesIO(img_bytes))
-            img.height = 110
-            img.width = 110
-            ws.add_image(img, "A2")
-            ws.row_dimensions[2].height = 84
-            has_logo = True
-        except Exception:
-            pass
+    has_logo = sheet.add_logo(ws, biz, 110, 84)
     if not has_logo:
         ws.row_dimensions[2].height = 4
 
@@ -105,7 +65,7 @@ def build_invoice_sheet(ws, invoice, duty_slips, biz, currency, invoice_ref):
     ws.row_dimensions[6].height = 14
 
     for col in range(1, N_COLS + 1):
-        ws.cell(row=7, column=col).border = _bottom_only()
+        ws.cell(row=7, column=col).border = bottom_only()
     ws.row_dimensions[7].height = 4
     ws.row_dimensions[8].height = 10
 
@@ -174,14 +134,12 @@ def build_invoice_sheet(ws, invoice, duty_slips, biz, currency, invoice_ref):
         cell.font = Font(bold=True, color="FFFFFF", size=9)
         cell.fill = DARK_FILL
         cell.alignment = CENTER
-        cell.border = _thin_border()
+        cell.border = thin_border()
     ws.row_dimensions[TABLE_ROW].height = 18
 
     data_row = TABLE_ROW + 1
     for idx, duty_slip in enumerate(duty_slips):
-        base_rate = duty_slip.base_rate
-        if base_rate is None:
-            base_rate = resolve_effective_rates(duty_slip)[0]
+        base_rate = shown_rate(duty_slip)
         total_hrs = display_hours(duty_slip)
         row_fill = STRIPE_FILL if idx % 2 == 1 else None
 
