@@ -1,6 +1,7 @@
 import datetime
 from io import BytesIO
 
+from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from openpyxl import Workbook
@@ -65,18 +66,22 @@ def invoice_edit(request, pk):
         )
 
     trips = invoice.trips.select_related("car", "company").order_by("date", "id")
-    data = InvoiceSerializer(invoice).data
-    data.pop("trips")
+    serializer = InvoiceSerializer(invoice)
+    # Left out before serializing, or every slip would be read twice
+    serializer.fields.pop("trips")
+    data = serializer.data
     return Response(
         {"invoice": data, "duty_slips": DutySlipSerializer(trips, many=True).data}
     )
 
 
 @api_view(["PUT", "DELETE"])
+@transaction.atomic
 def invoice_edit_trip(request, pk, trip_id):
     """Change or delete one duty slip of this invoice; other slips are a 404."""
     try:
-        trip = DutySlip.objects.get(pk=trip_id, invoice_id=pk)
+        # Locked, so the slip can't move to another invoice while being changed
+        trip = DutySlip.objects.select_for_update().get(pk=trip_id, invoice_id=pk)
     except DutySlip.DoesNotExist:
         return Response(
             {"error": "Trip not found on this invoice"},
