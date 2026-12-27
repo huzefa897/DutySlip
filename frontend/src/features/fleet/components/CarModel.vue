@@ -24,16 +24,15 @@
         <button
           type="button"
           class="btn-secondary"
-          @click="load"
+          @click="waiting = false"
         >
           Load 3D model
         </button>
       </div>
       <iframe
         v-else
-        ref="frame"
         :title="`3D model: ${name}`"
-        :src="fallback"
+        :src="embed"
         sandbox="allow-scripts allow-same-origin allow-popups"
         allow="autoplay; fullscreen; xr-spatial-tracking"
         allowfullscreen
@@ -51,10 +50,9 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted, ref } from 'vue'
+import { ref } from 'vue'
 import { Car } from '@lucide/vue'
 import { isSlowConnection } from '../../../shared/utils/connection'
-import { showModel } from '../sketchfabViewer'
 
 const props = defineProps({
   // The saved link; give the component a new key when it changes
@@ -64,22 +62,9 @@ const props = defineProps({
 
 // Only the model's own id is used, never the link as typed
 const id = /[0-9a-f]{32}/.exec(props.link)?.[0]
-const frame = ref(null)
+// Sketchfab's code stays inside the frame, away from the app and its data
+const embed = `https://sketchfab.com/models/${id}/embed?autostart=1&autospin=0.2`
 const waiting = ref(isSlowConnection())
-// Only set if the viewer script is unavailable; the zoom is then Sketchfab's own
-const fallback = ref(undefined)
-
-async function load() {
-  waiting.value = false
-  await nextTick()
-  showModel(frame.value, id, () => {
-    fallback.value = `https://sketchfab.com/models/${id}/embed?autostart=1&autospin=0.2`
-  })
-}
-
-onMounted(() => {
-  if (id && !waiting.value) load()
-})
 </script>
 
 <style scoped>

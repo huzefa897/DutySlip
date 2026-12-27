@@ -12,6 +12,7 @@ OWNERS = {
     "DutySlip": ("duty_slips", "api_dutyslip"),
     "DutySlipDraft": ("duty_slips", "api_dutyslipdraft"),
     "Invoice": ("invoices", "api_invoice"),
+    "SerialMark": ("invoices", "api_serialmark"),
     "BusinessSettings": ("business_settings", "api_businesssettings"),
     "BusinessSnapshot": ("business_settings", "api_businesssnapshot"),
 }

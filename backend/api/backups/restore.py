@@ -21,7 +21,7 @@ from api.models import (
     Invoice,
     Guest,
 )
-from api.invoices.numbering import number_before_prefixes
+from api.invoices.numbering import number_before_prefixes, remember_serials
 
 from .legacy import upgrade
 
@@ -65,6 +65,8 @@ def restore_backup(backup):
         backup = upgrade(backup)
     current = BusinessSettings.objects.first()
     kept = {f: getattr(current, f) for f in (*GITHUB_FIELDS, "logo")} if current else {}
+
+    remember_serials()
 
     for model in (
         DutySlipDraft,

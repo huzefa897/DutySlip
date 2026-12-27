@@ -64,16 +64,8 @@ class GitHubTests(Base):
         )
         self.assertNotIn("sha", response.data[0])
 
-    def test_downloading_a_backup_also_pushes_it_when_configured(self):
-        with mock.patch("api.backups.github.http_requests.put") as put:
-            put.return_value.status_code = 201
-            response = self.client.get("/api/backup/")
-        self.assertIn("dutyslip-backup-", response["Content-Disposition"])
-        self.assertEqual(put.call_args.kwargs["headers"]["Authorization"], "token t")
-
     def test_restore_from_github_downloads_and_restores(self):
-        with mock.patch("api.backups.views.push_to_github"):
-            data = self.client.get("/api/backup/").json()
+        data = self.client.get("/api/backup/").json()
         url = "https://raw.githubusercontent.com/me/backups/main/backups/a.json"
         with mock.patch("api.backups.github.http_requests.get") as get:
             get.return_value.status_code = 200

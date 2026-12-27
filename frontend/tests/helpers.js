@@ -3,9 +3,6 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
-// Page tests must not fetch Sketchfab's viewer script
-window.Sketchfab = class { init() {} }
-
 export const slip = (id, extra = {}) => ({
   id, date: `2026-04-0${id}`, guest_name: `Guest ${id}`, guest: 1,
   company: 2, company_name: 'Acme', car: 3, car_name: 'Camry', duty_type: 'regular',

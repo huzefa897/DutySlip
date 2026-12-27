@@ -14,11 +14,7 @@ from .restore import restore_backup
 
 @api_view(["GET"])
 def backup_database(request):
-    data = get_backup_data()
-    biz = BusinessSettings.objects.first()
-    if biz and biz.github_token and biz.github_username and biz.github_repo:
-        push_to_github(biz, data)
-    response = JsonResponse(data, json_dumps_params={"indent": 2})
+    response = JsonResponse(get_backup_data(), json_dumps_params={"indent": 2})
     response["Content-Disposition"] = (
         f'attachment; filename="dutyslip-backup-{datetime.date.today()}.json"'
     )

@@ -62,7 +62,12 @@ def compute_regular_duty_slip(duty_slip: DutySlip) -> DutySlip:
 
 
 def compute_outstation_duty_slip(duty_slip: DutySlip) -> DutySlip:
-    outstation_rate = duty_slip.outstation_rate or resolve_effective_rates(duty_slip)[3]
+    # A slip already priced keeps its rate, even a rate of 0
+    priced = getattr(duty_slip, "keeps_outstation_rate", False)
+    if duty_slip.outstation_rate or priced:
+        outstation_rate = duty_slip.outstation_rate
+    else:
+        outstation_rate = resolve_effective_rates(duty_slip)[3]
 
     total_kms = duty_slip.end_kms - duty_slip.start_kms
     km_cost = total_kms * outstation_rate

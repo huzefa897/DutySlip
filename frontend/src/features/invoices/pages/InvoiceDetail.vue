@@ -123,6 +123,15 @@
   </div>
 
   <div
+    v-else-if="loadFailed"
+    class="page"
+  >
+    <p class="error">
+      Could not load this invoice. Reload to try again.
+    </p>
+  </div>
+
+  <div
     v-else
     class="page"
   >
@@ -203,6 +212,7 @@ async function deleteInvoice() {
 }
 const route = useRoute()
 const invoice = ref(null)
+const loadFailed = ref(false)
 const unassigned = ref([])
 
 const {
@@ -303,6 +313,13 @@ async function fetchUnassigned() {
 
 async function bulkAssign() {
   if (selected.value.length === 0) return
+  const ok = await ask({
+    title: 'Assign duty slips',
+    message: `Add ${selected.value.length} duty slip(s) to invoice ${invoice.value.number}?`,
+    confirmLabel: 'Assign',
+    destructive: false,
+  })
+  if (!ok) return
   try {
     await assignDutySlips(route.params.id, {
       duty_slip_ids: selected.value
@@ -324,9 +341,12 @@ async function onDutySlipSaved() {
 }
 
 onMounted(async () => {
-  await fetchInvoice()
-  await fetchUnassigned()
-  const bizRes = await getSettings()
-  bizSettings.value = bizRes.data
+  try {
+    await fetchInvoice()
+    await fetchUnassigned()
+    bizSettings.value = (await getSettings()).data
+  } catch {
+    loadFailed.value = true
+  }
 })
 </script>

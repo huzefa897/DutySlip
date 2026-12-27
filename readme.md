@@ -160,9 +160,9 @@ After starting the app for the first time:
 
 ### Export a backup
 
-Go to **Settings → Backup & Restore → Download + Push**
+Go to **Settings → Backup & Restore**
 
-This downloads a JSON file locally and (if configured) pushes to your GitHub backup repo.
+Downloading saves a JSON file locally. To copy it to your GitHub backup repo, use **Push to GitHub**.
 
 ### Restore from backup
 

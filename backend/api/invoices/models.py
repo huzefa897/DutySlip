@@ -69,3 +69,9 @@ class Invoice(SoftDeleteModel):
 
     def __str__(self):
         return f"{self.guest_name} - {self.company.name}"
+
+
+class SerialMark(models.Model):
+    """The highest serial issued before a restore. A restore never clears it."""
+
+    highest = models.PositiveIntegerField()
