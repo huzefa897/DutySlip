@@ -8,3 +8,7 @@ backwards compatibility.
 
 Follow `docs/ARCHITECTURE.md` for where code goes and `Package-layout.md` when
 adding a package. Write the test first, and reuse code rather than duplicate it.
+
+Agents read only this file, so a skill or guide counts only when it is linked
+here. To review a pull request, follow
+[the PR review skill](.claude/skills/pr-review/SKILL.md).
